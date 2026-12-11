@@ -1,3 +1,7 @@
+import { celebrate } from '../../shared/motion/motion';
+import { MatRippleModule } from '@angular/material/core';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSliderModule } from '@angular/material/slider';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -15,7 +19,7 @@ const MAX_LOGO_BYTES = 400 * 1024;
 
 @Component({
   selector: 'hr-onboarding',
-  imports: [RouterLink, Icon, BrandMark],
+  imports: [MatSlideToggleModule, MatSliderModule, MatRippleModule, RouterLink, Icon, BrandMark],
   templateUrl: './onboarding.html',
   styleUrl: './onboarding.scss',
   host: {
@@ -130,6 +134,6 @@ export class Onboarding {
         : 'Tu espacio quedó guardado en este dispositivo; lo sincronizaremos cuando haya conexión.',
       published ? 'success' : 'info',
     );
-    this.router.navigateByUrl('/app');
+    this.router.navigateByUrl('/app').then(() => setTimeout(() => celebrate(), 300));
   }
 }

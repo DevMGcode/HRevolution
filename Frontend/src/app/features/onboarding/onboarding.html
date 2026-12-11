@@ -104,7 +104,9 @@
             </label>
             <label class="field">
               <span>Estilo de esquinas · {{ radius() }} px</span>
-              <input type="range" min="4" max="24" [value]="radius()" (input)="radius.set(+$any($event.target).value)" />
+              <mat-slider min="4" max="24" step="1" discrete>
+                <input matSliderThumb [value]="radius()" (input)="radius.set(+$any($event.target).value)" aria-label="Radio de las esquinas" />
+              </mat-slider>
             </label>
           </div>
 
@@ -146,15 +148,19 @@
             <legend>Módulos</legend>
             <div class="module-grid">
               @for (m of catalog; track m.id) {
-                <label class="module" [class.on]="modules().includes(m.id)">
-                  <input type="checkbox" class="sr-only" [checked]="modules().includes(m.id)" (change)="toggleModule(m.id)" />
+                <div class="module" matRipple [class.on]="modules().includes(m.id)" (click)="toggleModule(m.id)">
                   <span class="module-icon"><hr-icon [name]="m.icon" /></span>
                   <span class="module-text">
                     <strong>{{ m.id === 'people' ? employeesLabel() : m.name }}</strong>
                     <small>{{ m.description }}</small>
                   </span>
-                  <span class="switch" aria-hidden="true"><i></i></span>
-                </label>
+                  <mat-slide-toggle
+                    [checked]="modules().includes(m.id)"
+                    (click)="$event.stopPropagation()"
+                    (change)="toggleModule(m.id)"
+                    [aria-label]="'Activar ' + m.name"
+                  />
+                </div>
               }
             </div>
           </fieldset>

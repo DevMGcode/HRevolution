@@ -1,3 +1,4 @@
+import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { HrStore } from '../../core/data/hr-store';
 import { CompanyDocument, fullName } from '../../core/data/models';
@@ -16,7 +17,7 @@ const CATEGORIES = ['Políticas', 'Cumplimiento', 'Procedimientos', 'Recursos', 
  */
 @Component({
   selector: 'hr-documents',
-  imports: [Icon, Avatar, EmptyState, RelativeTimePipe],
+  imports: [Spotlight, Icon, Avatar, EmptyState, RelativeTimePipe],
   templateUrl: './documents.html',
   styleUrl: './documents.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

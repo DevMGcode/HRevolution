@@ -4,10 +4,10 @@
   @if (person(); as p) {
     <div class="layout">
       <!-- Tarjeta del colaborador (evolución de la tarjeta del Módulo 1) -->
-      <section class="employee-card">
+      <section class="employee-card" [style.view-transition-name]="morphName('person-card')">
         <span class="role-ribbon">{{ p.role }}</span>
 
-        <div class="photo">
+        <div class="photo" [style.view-transition-name]="morphName('person-photo')">
           @if (p.photoUrl) {
             <img [src]="p.photoUrl" [alt]="'Foto de ' + fullName(p)" />
           } @else {
@@ -20,7 +20,7 @@
           </label>
         </div>
 
-        <h1>{{ legal() }}</h1>
+        <h1 [style.view-transition-name]="morphName('person-name')">{{ legal() }}</h1>
         <p class="dept">{{ p.department }} · {{ p.location }}</p>
 
         <ul class="facts">

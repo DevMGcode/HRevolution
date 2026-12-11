@@ -20,10 +20,11 @@
         aria-label="Buscar personas"
       />
     </label>
-    <div class="view-toggle" role="group" aria-label="Vista">
-      <button type="button" [class.on]="view() === 'grid'" (click)="view.set('grid')" aria-label="Tarjetas"><hr-icon name="grid" [size]="16" /></button>
-      <button type="button" [class.on]="view() === 'list'" (click)="view.set('list')" aria-label="Lista"><hr-icon name="list" [size]="16" /></button>
-    </div>
+    <mat-button-toggle-group class="view-toggle" hideSingleSelectionIndicator [value]="view()" (change)="view.set($event.value)" aria-label="Vista">
+      <mat-button-toggle value="grid" aria-label="Tarjetas"><hr-icon name="grid" [size]="16" /></mat-button-toggle>
+      <mat-button-toggle value="list" aria-label="Lista"><hr-icon name="list" [size]="16" /></mat-button-toggle>
+      <mat-button-toggle value="map" aria-label="Constelación"><hr-icon name="sparkles" [size]="16" /></mat-button-toggle>
+    </mat-button-toggle-group>
   </div>
 
   <div class="chips">
@@ -43,11 +44,20 @@
     }
   } @else if (view() === 'grid') {
     <div class="grid">
-      @for (e of filtered(); track e.id) {
-        <a class="person" [routerLink]="[e.id]">
+      @for (e of filtered(); track e.id; let i = $index) {
+        @let m = morph() === e.id;
+        <a
+          class="person reveal"
+          hrSpotlight
+          matRipple
+          [style.--i]="i % 12"
+          [routerLink]="[e.id]"
+          (click)="morph.set(e.id)"
+          [style.view-transition-name]="m ? 'person-card' : null"
+        >
           <div class="cover"></div>
-          <hr-avatar [name]="fullName(e)" [src]="e.photoUrl" [size]="64" />
-          <strong>{{ fullName(e) }}</strong>
+          <hr-avatar [name]="fullName(e)" [src]="e.photoUrl" [size]="64" [style.view-transition-name]="m ? 'person-photo' : null" />
+          <strong [style.view-transition-name]="m ? 'person-name' : null">{{ fullName(e) }}</strong>
           <span class="role">{{ e.role }}</span>
           <span class="badge" [class]="'badge ' + status[e.status].tone">{{ status[e.status].label }}</span>
           <div class="meta">
@@ -62,35 +72,52 @@
         </a>
       }
     </div>
+  } @else if (view() === 'map') {
+    @defer (on immediate) {
+      <hr-constellation [employees]="filtered()" [kudos]="store.kudos.items()" (open)="openProfile($event)" />
+    } @placeholder {
+      <div class="map-placeholder"></div>
+    }
   } @else {
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>{{ terms().department }}</th>
-            <th>{{ terms().manager }}</th>
-            <th>Ingreso</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of filtered(); track e.id) {
-            <tr>
-              <td>
-                <a class="cell-person" [routerLink]="[e.id]">
-                  <hr-avatar [name]="fullName(e)" [src]="e.photoUrl" [size]="34" />
-                  <span><strong>{{ fullName(e) }}</strong><small>{{ e.role }}</small></span>
-                </a>
-              </td>
-              <td>{{ e.department }}</td>
-              <td>{{ managerName(e) }}</td>
-              <td>{{ e.startDate | shortDate }}</td>
-              <td><span [class]="'badge ' + status[e.status].tone">{{ status[e.status].label }}</span></td>
-            </tr>
-          }
-        </tbody>
+    <div class="mat-table-card">
+      <table mat-table [dataSource]="page()" matSort [matSortActive]="sort().active" [matSortDirection]="sort().direction" (matSortChange)="sort.set($event)" [trackBy]="trackById">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Nombre</th>
+          <td mat-cell *matCellDef="let e">
+            <a class="cell-person" [routerLink]="[e.id]">
+              <hr-avatar [name]="fullName(e)" [src]="e.photoUrl" [size]="34" />
+              <span><strong>{{ fullName(e) }}</strong><small>{{ e.role }}</small></span>
+            </a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="department">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ terms().department }}</th>
+          <td mat-cell *matCellDef="let e">{{ e.department }}</td>
+        </ng-container>
+        <ng-container matColumnDef="manager">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ terms().manager }}</th>
+          <td mat-cell *matCellDef="let e">{{ managerName(e) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="startDate">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Ingreso</th>
+          <td mat-cell *matCellDef="let e">{{ e.startDate | shortDate }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+          <td mat-cell *matCellDef="let e">@let st = statusOf(e);
+            <span [class]="'badge ' + st.tone">{{ st.label }}</span></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
       </table>
+      <mat-paginator
+        [length]="sorted().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 25, 50]"
+        (page)="onPage($event)"
+        aria-label="Páginas del directorio"
+      />
     </div>
   }
 </div>

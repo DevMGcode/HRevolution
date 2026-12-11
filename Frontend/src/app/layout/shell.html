@@ -54,6 +54,20 @@
       <span class="nav-label">Inicio</span>
     </a>
 
+    <p class="nav-section nav-label">Experiencias</p>
+    <a class="nav-item" routerLink="/app/tu-ano" matTooltip="Tu año" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
+      <hr-icon name="sparkles" />
+      <span class="nav-label">Tu año</span>
+      <span class="soon new-pill nav-label">Nuevo</span>
+    </a>
+    <a class="nav-item" routerLink="/app/logros" routerLinkActive="active" matTooltip="Logros" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
+      <hr-icon name="star" />
+      <span class="nav-label">Logros</span>
+    </a>
+    <a class="nav-item" routerLink="/app/oficina" routerLinkActive="active" matTooltip="La oficina" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
+      <hr-icon name="building" />
+      <span class="nav-label">La oficina</span>
+    </a>
     <p class="nav-section nav-label">Módulos</p>
     @for (m of tenant.enabledModules(); track m.id) {
       <a
@@ -94,6 +108,8 @@
 
 <div class="scrim" (click)="mobileOpen.set(false)" aria-hidden="true"></div>
 
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
 <div class="main">
   <header class="topbar glass">
     <button type="button" class="btn ghost icon menu-btn" (click)="mobileOpen.set(true)" aria-label="Abrir menú">
@@ -122,5 +138,24 @@
     <router-outlet />
   </main>
 </div>
+
+<!-- Navegación inferior para celulares: los accesos más usados al alcance del pulgar. -->
+<nav class="bottom-nav glass" aria-label="Navegación rápida">
+  <a routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" matRipple>
+    <hr-icon name="home" [size]="22" /><span>Inicio</span>
+  </a>
+  @for (m of quickModules(); track m.id) {
+    <a [routerLink]="m.route" routerLinkActive="active" matRipple>
+      <hr-icon [name]="m.icon" [size]="22" />
+      <span>{{ labelFor(m.id, m.name) }}</span>
+      @if (m.id === 'timeoff' && pendingLeaves() > 0) {
+        <b class="dot" [attr.aria-label]="pendingLeaves() + ' pendientes'">{{ pendingLeaves() }}</b>
+      }
+    </a>
+  }
+  <button type="button" (click)="mobileOpen.set(true)" matRipple aria-label="Más módulos">
+    <hr-icon name="grid" [size]="22" /><span>Más</span>
+  </button>
+</nav>
 
 <hr-command-palette [(open)]="paletteOpen" />

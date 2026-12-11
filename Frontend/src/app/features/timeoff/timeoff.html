@@ -44,16 +44,17 @@
     </div>
   </section>
 
-  <div class="tabs" role="tablist">
+  <nav mat-tab-nav-bar [tabPanel]="leavePanel" mat-stretch-tabs="false" aria-label="Filtrar solicitudes">
     @for (t of [['pending', 'Pendientes'], ['approved', 'Aprobadas'], ['rejected', 'Rechazadas'], ['all', 'Todas']]; track t[0]) {
-      <button type="button" role="tab" [attr.aria-selected]="filter() === t[0]" class="chip" [class.active]="filter() === t[0]" (click)="filter.set($any(t[0]))">
+      <a mat-tab-link [active]="filter() === t[0]" (click)="filter.set($any(t[0]))">
         {{ t[1] }} <span class="n">{{ $any(counts())[t[0]] }}</span>
-      </button>
+      </a>
     }
-  </div>
+  </nav>
+  <mat-tab-nav-panel #leavePanel>
 
   @for (l of list(); track l.id) {
-    <article class="request">
+    <article class="request" [hrSwipe]="l.status === 'pending'" (swipeRight)="decide(l, 'approved')" (swipeLeft)="decide(l, 'rejected')">
       <a [routerLink]="['/app/personas', l.employeeId]"><hr-avatar [name]="store.nameOf(l.employeeId)" [size]="42" /></a>
       <div class="req-main">
         <strong>{{ store.nameOf(l.employeeId) }}</strong>
@@ -77,6 +78,7 @@
   } @empty {
     <hr-empty icon="calendar" title="Nada por aquí" message="No hay solicitudes en esta categoría." />
   }
+  </mat-tab-nav-panel>
 </div>
 
 <dialog #dialog class="sheet">

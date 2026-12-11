@@ -1,3 +1,5 @@
+import { Spotlight } from '../../shared/ui/spotlight';
+import { celebrate } from '../../shared/motion/motion';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
@@ -13,7 +15,7 @@ export const REACTIONS = ['🎉', '❤️', '👏', '🙌', '🔥'];
 
 @Component({
   selector: 'hr-recognition',
-  imports: [RouterLink, Icon, Avatar, EmptyState, RelativeTimePipe],
+  imports: [Spotlight, RouterLink, Icon, Avatar, EmptyState, RelativeTimePipe],
   templateUrl: './recognition.html',
   styleUrl: './recognition.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +90,7 @@ export class Recognition {
     this.burst.set(k.id);
     setTimeout(() => this.burst.set(null), 1400);
     this.toast.show(`¡Enviado! ${this.store.nameOf(toId)} lo verá en su perfil.`);
+    celebrate();
     this.router.navigate([], { queryParams: {} });
   }
 

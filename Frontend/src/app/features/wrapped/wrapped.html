@@ -1,0 +1,143 @@
+<div class="wrapped" role="dialog" aria-modal="true" [attr.aria-label]="'Tu ' + year + ' en ' + org()">
+  @if (current(); as s) {
+    @for (k of [index()]; track k) {
+      <div
+        class="scene"
+        [attr.data-id]="s.id"
+        [style.--c1]="s.theme[0]"
+        [style.--c2]="s.theme[1]"
+        [style.--c3]="s.theme[2]"
+        (pointerdown)="press()"
+        (pointerup)="release($event)"
+        (pointercancel)="paused.set(false)"
+      >
+        <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        @switch (s.visual) {
+          @case ('stars') {
+            <div class="fx stars" aria-hidden="true">
+              @for (b of bits; track $index) {
+                <i [style.left.%]="b.x" [style.top.%]="b.y" [style.animation-delay.s]="b.d"></i>
+              }
+            </div>
+          }
+          @case ('hearts') {
+            <div class="fx hearts" aria-hidden="true">
+              @for (h of hearts; track $index) {
+                <i [style.left.%]="h.x" [style.animation-delay.s]="h.d" [style.--s]="h.s">💜</i>
+              }
+            </div>
+          }
+          @case ('confetti') {
+            <div class="fx bits" aria-hidden="true">
+              @for (b of bits; track $index) {
+                <i [style.left.%]="b.x" [style.animation-delay.s]="b.d" [style.--r]="b.r + 'deg'" [attr.data-c]="b.c"></i>
+              }
+            </div>
+          }
+          @case ('rings') {
+            <div class="fx rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          }
+          @case ('books') {
+            <div class="fx books" aria-hidden="true">
+              @for (h of hearts.slice(0, 10); track $index) {
+                <i [style.left.%]="h.x" [style.animation-delay.s]="h.d">{{ ['📘', '📗', '📙', '💡', '🎓'][$index % 5] }}</i>
+              }
+            </div>
+          }
+          @default {}
+        }
+
+        <div class="content">
+          <span class="kicker">{{ s.kicker }}</span>
+
+          @if (s.id === 'final') {
+            <h1 class="title">
+              @for (w of words(s.title); track $index) {
+                <span class="word" [style.--w]="$index">{{ w }}</span>
+              }
+            </h1>
+            @if (stats(); as st) {
+              <article class="card">
+                <header>
+                  <hr-avatar [name]="st.employee.firstName + ' ' + st.employee.lastName" [src]="st.employee.photoUrl" [size]="56" />
+                  <div>
+                    <strong>{{ st.employee.firstName }} {{ st.employee.lastName }}</strong>
+                    <small>{{ st.employee.role }} · {{ org() }}</small>
+                  </div>
+                  <span class="year">{{ year }}</span>
+                </header>
+                <dl>
+                  <div><dt>Días en el equipo</dt><dd>{{ st.tenureDays }}</dd></div>
+                  <div><dt>Kudos recibidos</dt><dd>{{ st.kudosReceived }}</dd></div>
+                  <div><dt>Kudos dados</dt><dd>{{ st.kudosGiven }}</dd></div>
+                  <div><dt>Horas aprendiendo</dt><dd>{{ st.hours }}</dd></div>
+                </dl>
+                @if (level(); as lv) {
+                  <footer>
+                    <span>Nivel {{ lv.level }} · {{ lv.title }}</span>
+                    <span>{{ lv.unlocked }}/{{ lv.total }} insignias</span>
+                  </footer>
+                }
+              </article>
+            }
+            <div class="actions">
+              <button type="button" class="btn primary" (click)="share()">Compartir mi año</button>
+              <a class="btn ghost-light" routerLink="/app/logros">Ver mis logros</a>
+              <button type="button" class="btn ghost-light" (click)="goTo(0)">Ver de nuevo</button>
+            </div>
+          } @else {
+            @if (s.emoji) {
+              <div class="emoji" aria-hidden="true">{{ s.emoji }}</div>
+            }
+            @if (s.avatar) {
+              <div class="buddy"><hr-avatar [name]="s.avatar" [size]="132" /></div>
+            }
+            @if (s.big !== undefined) {
+              <div class="big">
+                @if (s.unit) {
+                  <small>{{ s.unit }}</small>
+                }
+                <span [hrCountUp]="s.big"></span>
+              </div>
+            }
+            <h1 class="title">
+              @for (w of words(s.title); track $index) {
+                <span class="word" [style.--w]="$index">{{ w }}</span>
+              }
+            </h1>
+            @if (s.line) {
+              <p class="line">{{ s.line }}</p>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    <div class="bars" aria-hidden="true">
+      @for (sl of slides(); track sl.id; let i = $index) {
+        <button type="button" (click)="goTo(i)" [attr.aria-label]="'Ir a la historia ' + (i + 1)">
+          <i [style.transform]="'scaleX(' + progressOf(i) + ')'"></i>
+        </button>
+      }
+    </div>
+
+    <div class="top">
+      <span class="brand">{{ org() }} · {{ year }}</span>
+      <div>
+        <button type="button" class="ctl" (click)="paused.set(!paused())" [attr.aria-label]="paused() ? 'Reanudar' : 'Pausar'">{{ paused() ? '▶' : '❚❚' }}</button>
+        <button type="button" class="ctl" (click)="close()" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+
+    <p class="sr-only" aria-live="polite">Historia {{ index() + 1 }} de {{ slides().length }}</p>
+  } @else {
+    <div class="scene empty">
+      <div class="content">
+        <h1 class="title">Aún no hay datos para tu año</h1>
+        <p class="line">Agrega personas a tu directorio y vuelve pronto.</p>
+        <a class="btn primary" routerLink="/app">Volver al inicio</a>
+      </div>
+    </div>
+  }
+</div>

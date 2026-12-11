@@ -39,7 +39,7 @@
   border: 1px solid var(--border);
   background: var(--surface-strong);
 
-  span {
+  > span {
     font-size: 13px;
     font-weight: 600;
     color: var(--text-muted);
@@ -68,7 +68,7 @@
     border-color: transparent;
     color: white;
 
-    span,
+    > span,
     small,
     em {
       color: rgb(255 255 255 / 0.82);
@@ -262,7 +262,8 @@
   li {
     --w: 100;
     --i: 0;
-    width: max(34%, calc(var(--w) * 1%));
+    width: max(48%, calc(var(--w) * 1%));
+    gap: 12px;
     display: flex;
     justify-content: space-between;
     padding: 9px 14px;

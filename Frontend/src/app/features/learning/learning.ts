@@ -1,3 +1,6 @@
+import { Spotlight } from '../../shared/ui/spotlight';
+import { celebrate } from '../../shared/motion/motion';
+import { MatTabsModule } from '@angular/material/tabs';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
@@ -17,7 +20,7 @@ const CATEGORIES = ['Inducción', 'Cumplimiento', 'Liderazgo', 'Habilidades digi
  */
 @Component({
   selector: 'hr-learning',
-  imports: [RouterLink, Icon, Avatar, EmptyState, ShortDatePipe],
+  imports: [Spotlight, MatTabsModule, RouterLink, Icon, Avatar, EmptyState, ShortDatePipe],
   templateUrl: './learning.html',
   styleUrl: './learning.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,7 +88,10 @@ export class Learning {
       progress,
       completedAt: progress === 100 ? new Date().toISOString() : null,
     });
-    if (progress === 100) this.toast.show('🎓 ¡Curso completado! Bien hecho.');
+    if (progress === 100) {
+      this.toast.show('🎓 ¡Curso completado! Bien hecho.');
+      celebrate();
+    }
   }
 
   protected openCourseForm(): void {

@@ -1,0 +1,116 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Experiencias</span>
+      <h1>Logros</h1>
+      <p>Cada kudo, curso y aniversario suma. Sube de nivel y desbloquea insignias.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn primary" routerLink="/app/tu-ano">✨ Ver tu año</a>
+    </div>
+  </header>
+
+  @if (level(); as lv) {
+    <section class="hero reveal">
+      <div class="ring" [style.--p]="lv.progress">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="lvl" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#fde68a" />
+              <stop offset="0.5" stop-color="#f472b6" />
+              <stop offset="1" stop-color="#a78bfa" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="52" class="track" />
+          <circle cx="60" cy="60" r="52" class="fill" pathLength="1" />
+        </svg>
+        <div class="ring-in">
+          <small>Nivel</small>
+          <strong [hrCountUp]="lv.level"></strong>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <h2>{{ lv.title }}</h2>
+        <p>
+          <b>{{ lv.xp }} XP</b> · te faltan <b>{{ lv.next - lv.xp }} XP</b> para el siguiente nivel
+        </p>
+        <div class="xp"><i [style.width.%]="pct(lv.progress)"></i></div>
+        <div class="chips">
+          <span>🏅 {{ unlockedCount() }}/{{ badges().length }} insignias</span>
+          @if (stats(); as st) {
+            <span>🔥 {{ st.kudosGiven + st.kudosReceived }} kudos cruzados</span>
+            <span>📚 {{ st.hours }} h de aprendizaje</span>
+          }
+        </div>
+      </div>
+      <div class="mission">
+        <span class="eyebrow">Misión del equipo · esta semana</span>
+        <strong>{{ mission().title }}</strong>
+        <div class="bar"><i [style.width.%]="pct(mission().progress)"></i></div>
+        <small>{{ mission().done }} de {{ mission().goal }} · {{ mission().progress >= 1 ? '¡Misión cumplida! 🎉' : '¡Vamos, entre todos!' }}</small>
+        <a class="btn sm" routerLink="/app/reconocimientos" [queryParams]="{ nuevo: 1 }">Dar un kudo</a>
+      </div>
+    </section>
+  }
+
+  <h2 class="section-title">Tus insignias</h2>
+  <section class="badges">
+    @for (b of badges(); track b.id; let i = $index) {
+      <button
+        type="button"
+        class="badge-card reveal"
+        [class.locked]="!b.unlocked"
+        [attr.data-tier]="b.tier"
+        [style.--i]="i"
+        (pointermove)="tilt($event)"
+        (pointerleave)="untilt($event)"
+        (click)="open(b)"
+        [attr.aria-label]="b.name + (b.unlocked ? ', desbloqueada' : ', bloqueada: ' + b.hint)"
+      >
+        <span class="medal"><span class="icon">{{ b.unlocked ? b.icon : '🔒' }}</span></span>
+        <strong>{{ b.name }}</strong>
+        <small>{{ b.unlocked ? b.description : b.hint }}</small>
+        @if (!b.unlocked) {
+          <span class="mini"><i [style.width.%]="pct(b.progress)"></i></span>
+        } @else {
+          <span class="xp-tag">+{{ b.xp }} XP</span>
+        }
+      </button>
+    }
+  </section>
+
+  <h2 class="section-title">Ranking del equipo</h2>
+  <ol class="ranking">
+    @for (r of ranking(); track r.employee.id; let i = $index) {
+      <li class="reveal" [style.--i]="i" [class.me]="r.employee.id === me()?.id">
+        <span class="pos">{{ ['🥇', '🥈', '🥉'][i] ?? i + 1 }}</span>
+        <hr-avatar [name]="r.name" [src]="r.employee.photoUrl" [size]="38" />
+        <span class="who"><strong>{{ r.name }}</strong><small>Nivel {{ r.level.level }} · {{ r.level.title }}</small></span>
+        <span class="pts">{{ r.level.xp }} XP</span>
+      </li>
+    }
+  </ol>
+</div>
+
+<dialog #revealDlg class="reveal-layer" (click)="close()" (close)="reveal.set(null)" [attr.aria-label]="reveal()?.badge?.name">
+  @if (reveal(); as r) {
+    <div class="rays" aria-hidden="true"></div>
+    <div class="big-medal" [attr.data-tier]="r.badge.tier" [class.locked]="!r.badge.unlocked" [class.fresh]="r.fresh">
+      <div class="coin">
+        <div class="face front"><span>{{ r.badge.unlocked ? r.badge.icon : '🔒' }}</span></div>
+        <div class="face back"><span>{{ r.badge.xp }}<small>XP</small></span></div>
+      </div>
+    </div>
+    <div class="reveal-copy">
+      @if (r.fresh) {
+        <span class="kicker">¡Nueva insignia desbloqueada!</span>
+      }
+      <h2>{{ r.badge.name }}</h2>
+      <p>{{ r.badge.unlocked ? r.badge.description : 'Para desbloquearla: ' + r.badge.hint.toLowerCase() + '.' }}</p>
+      @if (!r.badge.unlocked) {
+        <div class="bar"><i [style.width.%]="pct(r.badge.progress)"></i></div>
+      }
+      <button type="button" class="btn primary" (click)="close()">{{ r.badge.unlocked ? '¡Genial!' : 'Entendido' }}</button>
+    </div>
+  }
+</dialog>

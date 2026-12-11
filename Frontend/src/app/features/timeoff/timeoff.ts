@@ -1,3 +1,5 @@
+import { MatTabsModule } from '@angular/material/tabs';
+import { Swipe } from '../../shared/ui/swipe';
 import { DateRange, MatDatepickerModule } from '@angular/material/datepicker';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -31,7 +33,7 @@ const STATUS: Record<LeaveStatus, { label: string; tone: string }> = {
 
 @Component({
   selector: 'hr-timeoff',
-  imports: [RouterLink, Icon, Avatar, EmptyState, ShortDatePipe, MatDatepickerModule],
+  imports: [Swipe, MatTabsModule, RouterLink, Icon, Avatar, EmptyState, ShortDatePipe, MatDatepickerModule],
   templateUrl: './timeoff.html',
   styleUrl: './timeoff.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

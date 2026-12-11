@@ -1,3 +1,7 @@
+import { CountUp } from '../../shared/ui/count-up';
+import { Swipe } from '../../shared/ui/swipe';
+import { PulseOrb } from './pulse';
+import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
@@ -10,7 +14,7 @@ import { ToastService } from '../../shared/ui/toast.service';
 
 @Component({
   selector: 'hr-dashboard',
-  imports: [RouterLink, Icon, Avatar, RelativeTimePipe],
+  imports: [PulseOrb, Swipe, RouterLink, Icon, Avatar, RelativeTimePipe, Spotlight, CountUp],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,7 +43,7 @@ export class Dashboard {
 
   protected readonly stats = computed(() => {
     const t = this.terms();
-    const out: { label: string; value: number | string; icon: string; link: string; hint: string }[] = [];
+    const out: { label: string; value: number; icon: string; link: string; hint: string }[] = [];
     if (this.tenant.isEnabled('people')) {
       const onboarding = this.store.employees.items().filter((e) => e.status === 'onboarding').length;
       out.push({ label: t.employees, value: this.store.employees.count(), icon: 'users', link: '/app/personas', hint: onboarding ? `${onboarding} en proceso de ingreso` : 'Directorio completo' });

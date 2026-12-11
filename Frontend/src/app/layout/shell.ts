@@ -1,3 +1,4 @@
+import { MatRippleModule } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -13,7 +14,7 @@ import { CommandPalette } from './command-palette';
 
 @Component({
   selector: 'hr-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTooltipModule, Icon, Avatar, BrandMark, CommandPalette],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTooltipModule, MatRippleModule, Icon, Avatar, BrandMark, CommandPalette],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
@@ -38,6 +39,11 @@ export class Shell {
     return me ? fullName(me) : 'Administrador';
   });
   protected readonly isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+
+  /** Tres módulos principales para la barra inferior en celulares. */
+  protected readonly quickModules = computed(() =>
+    this.tenant.enabledModules().filter((m) => m.available).slice(0, 3),
+  );
 
   protected readonly pendingLeaves = computed(
     () => this.store.leaves.items().filter((l) => l.status === 'pending').length,

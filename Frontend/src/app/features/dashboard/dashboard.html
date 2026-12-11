@@ -34,11 +34,19 @@
     </section>
   }
 
+  @if (store.employees.count()) {
+    @defer (on idle) {
+      <hr-pulse />
+    } @placeholder {
+      <div class="pulse-ph"></div>
+    }
+  }
+
   <section class="stats">
     @for (s of stats(); track s.label; let i = $index) {
-      <a class="stat" [class.hero]="i === 0" [routerLink]="s.link">
+      <a class="stat reveal spotlight-border" hrSpotlight [style.--i]="i" [class.hero]="i === 0" [routerLink]="s.link">
         <span class="stat-icon"><hr-icon [name]="s.icon" /></span>
-        <span class="stat-value">{{ s.value }}</span>
+        <span class="stat-value" [hrCountUp]="s.value"></span>
         <span class="stat-label">{{ s.label }}</span>
         <small>{{ s.hint }}</small>
       </a>
@@ -47,13 +55,16 @@
 
   <section class="bento">
     @if (tenant.isEnabled('timeoff')) {
-      <article class="card approvals">
+      <article class="card reveal approvals" hrSpotlight [style.--i]="4">
         <div class="card-title">
           <h2>Por aprobar</h2>
           <a class="btn sm ghost" routerLink="/app/ausencias">Ver todo</a>
         </div>
+        @if (pending().length) {
+          <p class="swipe-hint">Desliza → para aprobar · ← para rechazar</p>
+        }
         @for (l of pending().slice(0, 4); track l.id) {
-          <div class="row">
+          <div class="row" hrSwipe (swipeRight)="decide(l, 'approved')" (swipeLeft)="decide(l, 'rejected')">
             <hr-avatar [name]="store.nameOf(l.employeeId)" [size]="38" />
             <div class="row-text">
               <strong>{{ store.nameOf(l.employeeId) }}</strong>
@@ -71,7 +82,7 @@
     }
 
     @if (myTodos().length) {
-      <article class="card todos">
+      <article class="card reveal todos" hrSpotlight [style.--i]="5">
         <div class="card-title"><h2>Tus pendientes</h2><span class="badge warning">{{ myTodos().length }}</span></div>
         <ul>
           @for (t of myTodos(); track t.label) {
@@ -88,7 +99,7 @@
     }
 
     @if (tenant.isEnabled('announcements') && pinned(); as a) {
-      <article class="card announcement">
+      <article class="card reveal announcement" hrSpotlight [style.--i]="6">
         <span class="badge brand"><hr-icon name="pin2" [size]="12" /> Destacado</span>
         <h2>{{ a.title }}</h2>
         <p>{{ a.body }}</p>
@@ -97,7 +108,7 @@
     }
 
     @if (tenant.isEnabled('performance') && companyObjective(); as o) {
-      <article class="card objective">
+      <article class="card reveal objective" hrSpotlight [style.--i]="7">
         <div class="card-title">
           <h2>Objetivo de la empresa</h2>
           <span class="badge">{{ o.quarter }}</span>
@@ -111,7 +122,7 @@
     }
 
     @if (tenant.isEnabled('people') && store.upcomingBirthdays().length) {
-      <article class="card">
+      <article class="card reveal" hrSpotlight [style.--i]="8">
         <div class="card-title"><h2>Cumpleaños</h2><hr-icon name="cake" class="muted" /></div>
         @for (e of store.upcomingBirthdays(); track e.id) {
           <a class="row" [routerLink]="['/app/personas', e.id]">
@@ -127,7 +138,7 @@
     }
 
     @if (tenant.isEnabled('recognition')) {
-      <article class="card kudos">
+      <article class="card reveal kudos" hrSpotlight [style.--i]="9">
         <div class="card-title">
           <h2>{{ terms().kudos }} recientes</h2>
           <a class="btn sm ghost" routerLink="/app/reconocimientos">Ver muro</a>
@@ -149,7 +160,7 @@
     }
 
     @if (tenant.isEnabled('people') && byDepartment().length) {
-      <article class="card departments">
+      <article class="card reveal departments" hrSpotlight [style.--i]="10">
         <div class="card-title"><h2>{{ terms().employees }} por {{ terms().department.toLowerCase() }}</h2></div>
         <ul class="bars">
           @for (d of byDepartment(); track d.name) {
@@ -164,7 +175,7 @@
     }
 
     @if (tenant.isEnabled('timeoff')) {
-      <article class="card away">
+      <article class="card reveal away" hrSpotlight [style.--i]="11">
         <div class="card-title"><h2>Fuera hoy</h2><hr-icon name="globe" class="muted" /></div>
         @if (store.onLeaveToday().length) {
           <div class="stack">
