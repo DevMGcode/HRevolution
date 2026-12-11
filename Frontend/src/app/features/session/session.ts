@@ -98,19 +98,49 @@ export class Session {
     this.loading.set(true);
     this.error.set(null);
     try {
-      if (this.mode() === 'register') await this.auth.register(name.trim(), email.trim(), password);
+      if (this.mode() === 'register') await this.registerOrRecover(name.trim(), email.trim(), password);
       else await this.auth.login(email.trim(), password);
       // Con la cuenta se entra a un espacio real; la demo queda aparte.
       this.router.navigateByUrl(this.tenant.openAccountSpace(email) ? '/app' : '/crear');
     } catch (err) {
-      const status = err instanceof HttpErrorResponse ? err.status : 0;
-      this.error.set(
-        status === 400 || status === 401
-          ? 'Correo o contraseña incorrectos.'
-          : 'No pudimos conectar con el servidor. Intenta de nuevo en unos segundos.',
-      );
+      this.error.set(this.describeError(err));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /**
+   * Si el servidor estaba despertando, la cuenta puede haberse creado aunque la
+   * respuesta se perdiera; al reintentar llega «ya existe». En ese caso se
+   * intenta entrar con los mismos datos antes de mostrar el error.
+   */
+  private async registerOrRecover(name: string, email: string, password: string): Promise<void> {
+    try {
+      await this.auth.register(name, email, password);
+    } catch (err) {
+      if (!(err instanceof HttpErrorResponse) || err.status !== 400) throw err;
+      try {
+        await this.auth.login(email, password);
+      } catch {
+        throw err;
+      }
+    }
+  }
+
+  /** Traduce la respuesta del API a un mensaje claro para la persona. */
+  private describeError(err: unknown): string {
+    if (!(err instanceof HttpErrorResponse) || err.status === 0) {
+      return 'No pudimos conectar con el servidor. Intenta de nuevo en unos segundos.';
+    }
+    if (err.status === 429) return 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
+    if (err.status === 401) return 'Correo o contraseña incorrectos.';
+    if (err.status === 400) {
+      // DRF devuelve {campo: ["mensaje"]} o {detail: "mensaje"}: se muestra el primero.
+      const body = err.error as Record<string, unknown> | null;
+      const first = body && Object.values(body).flat()[0];
+      if (typeof first === 'string' && first.trim()) return first;
+      return this.mode() === 'register' ? 'Revisa los datos e inténtalo de nuevo.' : 'Correo o contraseña incorrectos.';
+    }
+    return 'El servidor tuvo un problema. Intenta de nuevo en unos segundos.';
   }
 }

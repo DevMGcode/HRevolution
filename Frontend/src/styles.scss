@@ -834,7 +834,7 @@ html {
 .hr-snack {
   --mat-snack-bar-container-color: oklch(0.2 0.02 270 / 0.92);
   --mat-snack-bar-supporting-text-color: #fff;
-  --mat-snack-bar-button-color: var(--brand-200);
+  --mat-snack-bar-button-color: oklch(from var(--brand) 0.85 calc(c * 0.6) h);
   --mat-snack-bar-container-shape: 16px;
   margin-bottom: calc(16px + env(safe-area-inset-bottom)) !important;
 
@@ -870,7 +870,7 @@ html {
 
   &.hr-snack-info .mat-mdc-simple-snack-bar > .mat-mdc-snack-bar-label::before {
     content: '✦';
-    color: var(--brand-200);
+    color: oklch(from var(--brand) 0.85 calc(c * 0.6) h);
     background: oklch(from var(--brand) 0.8 c h / 0.2);
   }
 
