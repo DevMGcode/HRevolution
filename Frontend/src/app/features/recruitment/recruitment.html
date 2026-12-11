@@ -1,0 +1,161 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Talento</span>
+      <h1>Reclutamiento</h1>
+      <p>Arrastra a los candidatos entre etapas. También puedes usar las flechas de cada tarjeta.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn" (click)="openJobForm()"><hr-icon name="briefcase" [size]="16" /> Nueva vacante</button>
+      <button type="button" class="btn primary" (click)="openCandidateForm()"><hr-icon name="user-plus" [size]="16" /> Agregar candidato</button>
+    </div>
+  </header>
+
+  @if (store.jobs.count() === 0) {
+    <hr-empty icon="briefcase" title="Publica tu primera vacante" message="Crea una vacante y empieza a mover candidatos por tu proceso de selección.">
+      <button type="button" class="btn primary" (click)="openJobForm()">Nueva vacante</button>
+    </hr-empty>
+  } @else {
+    <div class="jobs">
+      <button type="button" class="job" [class.on]="!jobId()" (click)="jobId.set(null)">
+        <strong>Todas las vacantes</strong>
+        <small>{{ store.candidates.count() }} candidatos</small>
+      </button>
+      @for (j of store.jobs.items(); track j.id) {
+        <div class="job" [class.on]="jobId() === j.id" [class.paused]="j.status !== 'open'">
+          <button type="button" class="job-main" (click)="jobId.set(j.id)">
+            <strong>{{ j.title }}</strong>
+            <small>{{ j.mode }} · {{ j.location }} · {{ countFor(j) }} en proceso</small>
+          </button>
+          <button type="button" class="job-status" (click)="toggleJob(j)" [title]="j.status === 'open' ? 'Pausar vacante' : 'Reactivar vacante'">
+            <span class="badge" [class.success]="j.status === 'open'">{{ j.status === 'open' ? 'Abierta' : 'Pausada' }}</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="board">
+      @for (col of columns(); track col.id; let ci = $index) {
+        <section
+          class="column"
+          [class.over]="over() === col.id"
+          (dragover)="$event.preventDefault(); over.set(col.id)"
+          (dragleave)="over.set(null)"
+          (drop)="onDrop($event, col.id)"
+          [attr.aria-label]="col.label"
+        >
+          <header>
+            <span class="dot" [attr.data-stage]="col.id"></span>
+            <h2>{{ col.label }}</h2>
+            <span class="count">{{ col.items.length }}</span>
+          </header>
+          @for (c of col.items; track c.id) {
+            <article
+              class="candidate"
+              draggable="true"
+              [class.dragging]="dragging() === c.id"
+              (dragstart)="onDragStart($event, c)"
+              (dragend)="dragging.set(null); over.set(null)"
+              tabindex="0"
+              (keydown.arrowRight)="shift(c, 1)"
+              (keydown.arrowLeft)="shift(c, -1)"
+            >
+              <div class="cand-head">
+                <hr-avatar [name]="c.name" [size]="32" />
+                <div>
+                  <strong>{{ c.name }}</strong>
+                  <small>{{ jobTitle(c.jobId) }}</small>
+                </div>
+              </div>
+              <div class="cand-foot">
+                <span class="stars" [attr.aria-label]="c.rating + ' de 5'">
+                  @for (s of stars(c.rating); track $index) {
+                    <i [class.on]="s"></i>
+                  }
+                </span>
+                <small>{{ c.source }} · {{ c.appliedAt | relativeTime }}</small>
+              </div>
+              <div class="cand-move">
+                <button type="button" [disabled]="ci === 0" (click)="shift(c, -1)" aria-label="Etapa anterior"><hr-icon name="chevron-left" [size]="14" /></button>
+                <button type="button" [disabled]="ci === stages.length - 1" (click)="shift(c, 1)" aria-label="Etapa siguiente"><hr-icon name="chevron-right" [size]="14" /></button>
+              </div>
+            </article>
+          } @empty {
+            <p class="drop-hint">Suelta aquí</p>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>
+
+<dialog #jobDialog class="sheet">
+  <form #jf (submit)="$event.preventDefault(); createJob(jf)">
+    <div class="sheet-head">
+      <h2>Nueva vacante</h2>
+      <button type="button" class="btn ghost icon" (click)="jobDialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field"><span>Cargo *</span><input class="input" name="title" required placeholder="Ej. Analista de nómina" /></label>
+      <div class="form-grid">
+        <label class="field">
+          <span>{{ tenant.terms().department }}</span>
+          <select class="select" name="department">
+            @for (d of tenant.current()?.departments ?? []; track d) {
+              <option>{{ d }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Modalidad</span>
+          <select class="select" name="mode">
+            @for (m of modes; track m) {
+              <option>{{ m }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>Ciudad</span><input class="input" name="location" placeholder="Bogotá" /></label>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost" (click)="jobDialog.close()">Cancelar</button>
+      <button type="submit" class="btn primary">Publicar vacante</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #candidateDialog class="sheet">
+  <form #cf (submit)="$event.preventDefault(); createCandidate(cf)">
+    <div class="sheet-head">
+      <h2>Agregar candidato</h2>
+      <button type="button" class="btn ghost icon" (click)="candidateDialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field"><span>Nombre completo *</span><input class="input" name="name" required /></label>
+      <label class="field"><span>Correo</span><input class="input" name="email" type="email" /></label>
+      <div class="form-grid">
+        <label class="field">
+          <span>Vacante</span>
+          <select class="select" name="jobId">
+            @for (j of openJobs(); track j.id) {
+              <option [value]="j.id" [selected]="j.id === jobId()">{{ j.title }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Fuente</span>
+          <select class="select" name="source">
+            <option>Sitio web</option>
+            <option>LinkedIn</option>
+            <option>Referido</option>
+            <option>Portal de empleo</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost" (click)="candidateDialog.close()">Cancelar</button>
+      <button type="submit" class="btn primary">Agregar</button>
+    </div>
+  </form>
+</dialog>

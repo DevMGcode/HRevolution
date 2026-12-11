@@ -1,0 +1,81 @@
+<div class="container">
+  <aside class="visual">
+    <img src="img/developer.webp" alt="" />
+    <div class="visual-copy">
+      <a routerLink="/" class="logo"><span class="logo-mark">H</span> {{ config.config().platformName }}</a>
+      <blockquote>
+        “Las empresas que cuidan a su gente no necesitan convencer a nadie de quedarse.”
+      </blockquote>
+      <ul>
+        <li><hr-icon name="check" [size]="16" /> Tu marca y tu vocabulario</li>
+        <li><hr-icon name="check" [size]="16" /> Solo los módulos que necesitas</li>
+        <li><hr-icon name="check" [size]="16" /> Varias empresas, una sola cuenta</li>
+      </ul>
+    </div>
+  </aside>
+
+  <section class="panel">
+    <form class="login-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="mode() === 'login'" [class.on]="mode() === 'login'" (click)="setMode('login')">Iniciar sesión</button>
+        <button type="button" role="tab" [attr.aria-selected]="mode() === 'register'" [class.on]="mode() === 'register'" (click)="setMode('register')">Crear cuenta</button>
+      </div>
+
+      <h1>{{ mode() === 'login' ? '¡Hola de nuevo!' : 'Únete a la revolución' }}</h1>
+      <p class="muted">{{ mode() === 'login' ? 'Ingresa para continuar con tu equipo.' : 'Crea tu cuenta y configura tu empresa en minutos.' }}</p>
+
+      @if (mode() === 'register') {
+        <label class="field">
+          <span>Nombre</span>
+          <input class="input" formControlName="name" placeholder="Nombre" autocomplete="name" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="err">Escribe tu nombre.</small>
+          }
+        </label>
+      }
+
+      <label class="field">
+        <span>Correo electrónico</span>
+        <input class="input" type="email" formControlName="email" placeholder="Correo electrónico" autocomplete="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="err">Escribe un correo válido.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Contraseña</span>
+        <span class="pwd">
+          <input
+            class="input"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="Contraseña"
+            [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+          />
+          <button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <hr-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
+          </button>
+        </span>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="err">Mínimo 8 caracteres.</small>
+        }
+      </label>
+
+      @if (error()) {
+        <p class="alert" role="alert">{{ error() }}</p>
+      }
+
+      <button type="submit" class="submit" [disabled]="loading()">
+        @if (loading()) {
+          <span class="spinner" aria-hidden="true"></span> Un momento…
+        } @else {
+          {{ mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}
+        }
+      </button>
+
+      @if (!remote()) {
+        <p class="note"><hr-icon name="shield" [size]="14" /><span>Modo local: tus datos se guardan solo en este navegador. Conecta el API de Django en <code>app-config.json</code> para usar cuentas reales.</span></p>
+      }
+    </form>
+  </section>
+</div>

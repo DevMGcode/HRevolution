@@ -1,0 +1,126 @@
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<aside class="sidebar" aria-label="Navegación principal">
+  <div class="org">
+    <button
+      type="button"
+      class="org-btn"
+      (click)="switcherOpen.set(!switcherOpen())"
+      [attr.aria-expanded]="switcherOpen()"
+      aria-haspopup="menu"
+    >
+      <hr-brand-mark [name]="org().name" [logo]="org().branding.logoUrl" [size]="38" />
+      <span class="org-text">
+        <strong>{{ org().name }}</strong>
+        <small>{{ tenant.tenants().length > 1 ? tenant.tenants().length + ' espacios' : 'Espacio de trabajo' }}</small>
+      </span>
+      <hr-icon name="chevron-down" [size]="16" class="org-caret" />
+    </button>
+
+    @if (switcherOpen()) {
+      <div class="switcher" role="menu">
+        <p class="switcher-title">Tus espacios</p>
+        @for (t of tenant.tenants(); track t.id) {
+          <button type="button" role="menuitem" class="switcher-item" (click)="switchOrg(t.id)">
+            <span class="dot" [style.background]="t.branding.primary"></span>
+            <span>{{ t.name }}</span>
+            @if (t.id === org().id) {
+              <hr-icon name="check" [size]="16" />
+            }
+          </button>
+        }
+        <hr />
+        <a role="menuitem" class="switcher-item" routerLink="/crear">
+          <hr-icon name="plus" [size]="16" />
+          <span>Crear nuevo espacio</span>
+        </a>
+        <a role="menuitem" class="switcher-item" routerLink="/">
+          <hr-icon name="globe" [size]="16" />
+          <span>Ver sitio público</span>
+        </a>
+      </div>
+    }
+  </div>
+
+  <button type="button" class="search-btn" (click)="paletteOpen.set(true)">
+    <hr-icon name="search" [size]="16" />
+    <span class="nav-label">Buscar</span>
+    <kbd class="nav-label">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+  </button>
+
+  <nav>
+    <a class="nav-item" routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" matTooltip="Inicio" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
+      <hr-icon name="home" />
+      <span class="nav-label">Inicio</span>
+    </a>
+
+    <p class="nav-section nav-label">Módulos</p>
+    @for (m of tenant.enabledModules(); track m.id) {
+      <a
+        class="nav-item"
+        [routerLink]="m.available ? m.route : '/app/modulos/' + m.id"
+        routerLinkActive="active"
+        [matTooltip]="labelFor(m.id, m.name)"
+        matTooltipPosition="right"
+        [matTooltipDisabled]="!collapsed()"
+      >
+        <hr-icon [name]="m.icon" />
+        <span class="nav-label">{{ labelFor(m.id, m.name) }}</span>
+        @if (m.id === 'timeoff' && pendingLeaves() > 0) {
+          <span class="count" [attr.aria-label]="pendingLeaves() + ' pendientes'">{{ pendingLeaves() }}</span>
+        }
+        @if (!m.available) {
+          <span class="soon nav-label">Pronto</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-foot">
+    <a class="nav-item" routerLink="/app/configuracion" routerLinkActive="active" matTooltip="Configuración" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
+      <hr-icon name="settings" />
+      <span class="nav-label">Configuración</span>
+    </a>
+    <button type="button" class="nav-item" (click)="tenant.cycleTheme()" [matTooltip]="themeLabel()" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
+      <hr-icon [name]="themeIcon()" />
+      <span class="nav-label">{{ themeLabel() }}</span>
+    </button>
+    <button type="button" class="nav-item collapse-btn" (click)="toggleSidebar()" [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [matTooltip]="collapsed() ? 'Expandir menú' : 'Contraer menú'" matTooltipPosition="right">
+      <hr-icon [name]="collapsed() ? 'chevron-right' : 'chevron-left'" />
+      <span class="nav-label">Contraer menú</span>
+    </button>
+  </div>
+</aside>
+
+<div class="scrim" (click)="mobileOpen.set(false)" aria-hidden="true"></div>
+
+<div class="main">
+  <header class="topbar glass">
+    <button type="button" class="btn ghost icon menu-btn" (click)="mobileOpen.set(true)" aria-label="Abrir menú">
+      <hr-icon name="menu" />
+    </button>
+    <button type="button" class="top-search" (click)="paletteOpen.set(true)">
+      <hr-icon name="search" [size]="16" />
+      <span>Buscar personas, módulos o acciones…</span>
+      <kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+    </button>
+    <div class="top-actions">
+      <button type="button" class="btn ghost icon" (click)="tenant.cycleTheme()" [attr.aria-label]="themeLabel()">
+        <hr-icon [name]="themeIcon()" />
+      </button>
+      <div class="me">
+        <hr-avatar [name]="meName()" [src]="store.me()?.photoUrl" [size]="34" />
+        <span class="me-text">
+          <strong>{{ meName() }}</strong>
+          <small>Administrador</small>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>
+
+<hr-command-palette [(open)]="paletteOpen" />

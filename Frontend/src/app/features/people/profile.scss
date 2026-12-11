@@ -1,0 +1,417 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* ---------------------------------------------------------------- tarjeta del colaborador */
+
+.employee-card {
+  position: sticky;
+  top: 92px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 48px 24px 24px;
+  margin-top: 22px;
+  border-radius: var(--radius-lg);
+  /* Fondo Blue_01 del diseño original, adaptado a la marca activa */
+  background:
+    radial-gradient(100% 60% at 50% 0%, var(--brand-soft), transparent 70%),
+    color-mix(in oklch, var(--Blue_01) 45%, var(--surface-strong));
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+:host-context([data-theme='dark']) .employee-card {
+  background:
+    radial-gradient(100% 60% at 50% 0%, var(--brand-soft), transparent 70%),
+    var(--surface-strong);
+}
+
+/* La etiqueta de cargo superpuesta (".superposicion-titulo" del Módulo 1) */
+.role-ribbon {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100% - 40px);
+  padding: 10px 20px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--ElectricViolet_10), var(--brand));
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 20px -8px var(--brand-glow);
+}
+
+.photo {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  padding: 6px;
+  background: linear-gradient(135deg, var(--brand), var(--accent));
+
+  img,
+  hr-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid var(--surface-strong);
+  }
+}
+
+.photo-edit {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring);
+
+  &:hover {
+    transform: scale(1.1);
+  }
+}
+
+h1 {
+  font-size: 26px;
+}
+
+.dept {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.facts {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 4px;
+  width: 100%;
+  display: grid;
+  gap: 8px;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--surface-strong);
+    font-size: 14px;
+  }
+
+  span {
+    color: var(--text-muted);
+  }
+}
+
+.socials {
+  display: flex;
+  gap: 12px;
+  margin: 10px 0;
+
+  a {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    /* Los íconos originales son oscuros: fondo claro en ambos temas */
+    background: #fff;
+    border: 1px solid var(--border);
+    transition: transform 0.2s var(--ease-spring);
+
+    &:hover {
+      transform: translateY(-3px);
+    }
+  }
+
+  img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+}
+
+.contact {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+
+    &:hover {
+      color: var(--brand);
+    }
+  }
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ---------------------------------------------------------------- tarjetas */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* ".tarjeta-color-borde" del diseño original */
+.bordered {
+  border-top: 4px solid var(--brand);
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-600);
+  font-size: 13px;
+  font-weight: 600;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.6;
+
+    &:hover {
+      opacity: 1;
+      background: var(--brand-soft);
+    }
+  }
+}
+
+:host-context([data-theme='dark']) .skill {
+  color: var(--brand-100);
+}
+
+.inline-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.goal {
+  margin-bottom: 14px;
+}
+
+.goal-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+
+  span {
+    font-weight: 700;
+    color: var(--brand);
+  }
+}
+
+.history {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.team {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+
+  small {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-subtle);
+    margin-bottom: 6px;
+  }
+}
+
+.mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.stack {
+  display: flex;
+  padding-left: 6px;
+
+  a {
+    margin-left: -6px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--surface-strong);
+  }
+}
+
+blockquote {
+  margin: 0 0 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-sunken);
+  font-size: 14px;
+
+  footer {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-subtle);
+  }
+}
+
+.leave {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+
+  small {
+    color: var(--text-subtle);
+  }
+
+  .badge {
+    grid-row: span 2;
+    grid-column: 2;
+    grid-row-start: 1;
+  }
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.small {
+  font-size: 14px;
+}
+
+@media (max-width: 1100px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 820px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-card {
+    position: relative;
+    top: auto;
+  }
+}
+
+.course-row {
+  display: grid;
+  grid-template-columns: 1fr 90px 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 14px;
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+
+  span:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .progress {
+    height: 6px;
+  }
+
+  b {
+    text-align: right;
+    font-size: 13px;
+  }
+}
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+
+  hr-icon {
+    color: var(--warning);
+  }
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+}

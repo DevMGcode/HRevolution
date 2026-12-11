@@ -1,0 +1,191 @@
+<div class="page">
+  <a routerLink="/app/personas" class="back"><hr-icon name="chevron-left" [size]="16" /> {{ terms().employees }}</a>
+
+  @if (person(); as p) {
+    <div class="layout">
+      <!-- Tarjeta del colaborador (evolución de la tarjeta del Módulo 1) -->
+      <section class="employee-card">
+        <span class="role-ribbon">{{ p.role }}</span>
+
+        <div class="photo">
+          @if (p.photoUrl) {
+            <img [src]="p.photoUrl" [alt]="'Foto de ' + fullName(p)" />
+          } @else {
+            <hr-avatar [name]="fullName(p)" [size]="136" />
+          }
+          <label class="photo-edit" title="Cambiar foto">
+            <hr-icon name="upload" [size]="16" />
+            <span class="sr-only">Cambiar foto</span>
+            <input type="file" accept="image/*" class="sr-only" (change)="onPhoto($event)" />
+          </label>
+        </div>
+
+        <h1>{{ legal() }}</h1>
+        <p class="dept">{{ p.department }} · {{ p.location }}</p>
+
+        <ul class="facts">
+          <li><span>Estado</span><b [class]="'badge ' + status[p.status].tone">{{ status[p.status].label }}</b></li>
+          @if (p.group) {
+            <li><span>Fase</span><b>{{ p.group }}</b></li>
+          }
+          <li><span>Antigüedad</span><b>{{ tenure() }}</b></li>
+          <li><span>Ingreso</span><b>{{ p.startDate | shortDate }}</b></li>
+        </ul>
+
+        @if (socials().length) {
+          <div class="socials" aria-label="Redes sociales">
+            @for (s of socials(); track s.key) {
+              <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.label" [title]="s.label">
+                <img [src]="s.icon" alt="" />
+              </a>
+            }
+          </div>
+        }
+
+        <div class="contact">
+          <a [href]="'mailto:' + p.email"><hr-icon name="mail" [size]="16" /> {{ p.email }}</a>
+          @if (p.phone) {
+            <a [href]="'tel:' + p.phone"><hr-icon name="phone" [size]="16" /> {{ p.phone }}</a>
+          }
+        </div>
+
+        <div class="card-actions">
+          <button type="button" class="btn primary" (click)="edit()"><hr-icon name="settings" [size]="16" /> Editar perfil</button>
+          <button type="button" class="btn ghost danger icon" (click)="remove()" aria-label="Eliminar"><hr-icon name="trash" [size]="16" /></button>
+        </div>
+      </section>
+
+      <div class="cards">
+        <!-- Habilidades -->
+        <section class="card bordered">
+          <div class="card-title"><h2>Habilidades</h2><span class="badge brand">{{ p.skills.length }}</span></div>
+          <div class="skills">
+            @for (s of p.skills; track s) {
+              <span class="skill">
+                {{ s }}
+                <button type="button" (click)="removeSkill(s)" [attr.aria-label]="'Quitar ' + s"><hr-icon name="x" [size]="12" /></button>
+              </span>
+            }
+          </div>
+          <form class="inline-add" (submit)="$event.preventDefault(); addSkill()">
+            <input class="input" [value]="newSkill()" (input)="newSkill.set($any($event.target).value)" placeholder="Agregar habilidad…" aria-label="Nueva habilidad" />
+            <button type="submit" class="btn icon" aria-label="Agregar habilidad"><hr-icon name="plus" [size]="16" /></button>
+          </form>
+        </section>
+
+        <!-- Metas -->
+        <section class="card bordered">
+          <div class="card-title"><h2>Metas</h2>
+            @if (tenant.isEnabled('performance')) {
+              <a class="btn sm ghost" routerLink="/app/desempeno">Ver OKR</a>
+            }
+          </div>
+          @for (g of goals(); track g.id) {
+            <div class="goal">
+              <div class="goal-head">
+                <strong>{{ g.title }}</strong>
+                <span>{{ goalProgress(g.keyResults) }}%</span>
+              </div>
+              <div class="progress"><i [style.width.%]="goalProgress(g.keyResults)"></i></div>
+            </div>
+          } @empty {
+            <p class="muted small">Aún no tiene metas registradas.</p>
+          }
+          <form class="inline-add" (submit)="$event.preventDefault(); addGoal()">
+            <input class="input" [value]="newGoal()" (input)="newGoal.set($any($event.target).value)" placeholder="Nueva meta…" aria-label="Nueva meta" />
+            <button type="submit" class="btn icon" aria-label="Agregar meta"><hr-icon name="plus" [size]="16" /></button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><h2>Sobre {{ p.firstName }}</h2></div>
+          @if (p.bio) {
+            <p>{{ p.bio }}</p>
+          }
+          @if (p.workHistory) {
+            <p class="history"><b>Historial laboral:</b> {{ p.workHistory }}</p>
+          }
+          <div class="team">
+            <div>
+              <small>{{ terms().manager }}</small>
+              @if (manager(); as m) {
+                <a [routerLink]="['/app/personas', m.id]" class="mini"><hr-avatar [name]="fullName(m)" [size]="28" /> {{ fullName(m) }}</a>
+              } @else {
+                <span class="muted">Sin asignar</span>
+              }
+            </div>
+            @if (reports().length) {
+              <div>
+                <small>Equipo a cargo ({{ reports().length }})</small>
+                <div class="stack">
+                  @for (r of reports(); track r.id) {
+                    <a [routerLink]="['/app/personas', r.id]" [title]="fullName(r)"><hr-avatar [name]="fullName(r)" [size]="32" /></a>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+
+        @if (tenant.isEnabled('recognition')) {
+          <section class="card">
+            <div class="card-title"><h2>{{ terms().kudos }} recibidos</h2><span class="badge brand">{{ kudosReceived().length }}</span></div>
+            @for (k of kudosReceived().slice(0, 3); track k.id) {
+              <blockquote>
+                “{{ k.message }}”
+                <footer>{{ store.nameOf(k.fromId) }} · <span class="badge brand">{{ k.value }}</span> · {{ k.createdAt | relativeTime }}</footer>
+              </blockquote>
+            } @empty {
+              <p class="muted small">Todavía no ha recibido {{ terms().kudos.toLowerCase() }}.</p>
+            }
+          </section>
+        }
+
+        @if (tenant.isEnabled('learning') && courses().length) {
+          <section class="card">
+            <div class="card-title"><h2>Formación</h2><a class="btn sm ghost" routerLink="/app/formacion">Ver todo</a></div>
+            @for (x of courses(); track x.en.id) {
+              <div class="course-row">
+                <span>{{ x.course!.title }}
+                  @if (x.course!.mandatory) {<small class="badge warning">Obligatorio</small>}
+                </span>
+                <span class="progress"><i [style.width.%]="x.en.progress"></i></span>
+                <b>{{ x.en.progress }}%</b>
+              </div>
+            }
+          </section>
+        }
+
+        @if (tenant.isEnabled('documents') && pendingDocs().length) {
+          <section class="card">
+            <div class="card-title"><h2>Documentos por leer</h2><span class="badge warning">{{ pendingDocs().length }}</span></div>
+            @for (d of pendingDocs(); track d.id) {
+              <a class="doc-row" routerLink="/app/documentos"><hr-icon name="file" [size]="16" /> {{ d.title }}</a>
+            }
+          </section>
+        }
+
+        @if (tenant.isEnabled('timeoff') && leaves().length) {
+          <section class="card">
+            <div class="card-title"><h2>Ausencias</h2></div>
+            @for (l of leaves(); track l.id) {
+              <div class="leave">
+                <span>{{ policyName(l.policyId) }}</span>
+                <small>{{ l.from | shortDate }} → {{ l.to | shortDate }}</small>
+                <span class="badge" [class.success]="l.status === 'approved'" [class.warning]="l.status === 'pending'" [class.danger]="l.status === 'rejected'">
+                  {{ l.status === 'approved' ? 'Aprobada' : l.status === 'pending' ? 'Pendiente' : 'Rechazada' }}
+                </span>
+              </div>
+            }
+          </section>
+        }
+      </div>
+    </div>
+
+    <hr-person-form [person]="p" (saved)="save($event)" />
+  } @else {
+    <hr-empty icon="users" title="No encontramos a esta persona" message="Puede que haya sido eliminada o que el enlace no sea correcto.">
+      <a class="btn primary" routerLink="/app/personas">Volver al directorio</a>
+    </hr-empty>
+  }
+</div>

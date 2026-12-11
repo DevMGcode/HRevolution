@@ -1,0 +1,191 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Desarrollo</span>
+      <h1>Formación</h1>
+      <p>Aprendizaje continuo para que cada persona crezca con {{ tenant.current()?.name }}.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn primary" (click)="openCourseForm()"><hr-icon name="plus" [size]="16" /> Nuevo curso</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><b>{{ stats().hours }}</b><span>horas de formación completadas</span></div>
+    <div class="kpi"><b>{{ stats().completed }}</b><span>cursos finalizados</span></div>
+    <div class="kpi accent"><b>{{ stats().compliance }}%</b><span>de las personas tiene toda la formación obligatoria al día</span></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" class="chip" [class.active]="tab() === 'mine'" [attr.aria-selected]="tab() === 'mine'" (click)="tab.set('mine')">Mi aprendizaje</button>
+    <button type="button" role="tab" class="chip" [class.active]="tab() === 'catalog'" [attr.aria-selected]="tab() === 'catalog'" (click)="tab.set('catalog')">Catálogo ({{ store.courses.count() }})</button>
+    <button type="button" role="tab" class="chip" [class.active]="tab() === 'compliance'" [attr.aria-selected]="tab() === 'compliance'" (click)="tab.set('compliance')">Cumplimiento</button>
+  </div>
+
+  @switch (tab()) {
+    @case ('mine') {
+      <div class="mine">
+        @for (x of myEnrollments(); track x.en.id) {
+          <article class="my-course" [class.done]="x.en.progress === 100">
+            <span class="cat">{{ x.course.category }}</span>
+            <h3>{{ x.course.title }}</h3>
+            <p class="muted">{{ x.course.description }}</p>
+            <div class="meta">
+              <span><hr-icon name="clock" [size]="14" /> {{ x.course.hours }} h</span>
+              @if (x.course.mandatory) {
+                <span class="badge warning">Obligatorio</span>
+              }
+              @if (x.en.dueDate && x.en.progress < 100) {
+                <span>Vence {{ x.en.dueDate | shortDate }}</span>
+              }
+            </div>
+            <div class="track">
+              <div class="progress"><i [style.width.%]="x.en.progress"></i></div>
+              <b>{{ x.en.progress }}%</b>
+            </div>
+            @if (x.en.progress < 100) {
+              <div class="actions">
+                <button type="button" class="btn sm" (click)="setProgress(x.en, x.en.progress + 25)">Avanzar lección</button>
+                <button type="button" class="btn sm primary" (click)="setProgress(x.en, 100)"><hr-icon name="check" [size]="14" /> Marcar completado</button>
+              </div>
+            } @else {
+              <p class="cert"><hr-icon name="star" [size]="14" /> Certificado obtenido</p>
+            }
+          </article>
+        } @empty {
+          <hr-empty icon="graduation" title="Aún no tienes cursos asignados" message="Cuando te asignen formación la verás aquí con tu avance." />
+        }
+      </div>
+    }
+
+    @case ('catalog') {
+      <div class="catalog">
+        @for (c of catalog(); track c.course.id) {
+          <article class="course card">
+            <header>
+              <span class="cat">{{ c.course.category }}</span>
+              @if (c.course.mandatory) {
+                <span class="badge warning">Obligatorio</span>
+              }
+              <button type="button" class="btn ghost icon sm del" (click)="removeCourse(c.course)" aria-label="Eliminar curso"><hr-icon name="trash" [size]="14" /></button>
+            </header>
+            <h3>{{ c.course.title }}</h3>
+            <p class="muted">{{ c.course.description }}</p>
+            <div class="meta">
+              <span><hr-icon name="clock" [size]="14" /> {{ c.course.hours }} h</span>
+              <span><hr-icon name="users" [size]="14" /> {{ c.enrolled }} inscritos</span>
+            </div>
+            <div class="track">
+              <div class="progress"><i [style.width.%]="c.rate"></i></div>
+              <b>{{ c.rate }}%</b>
+            </div>
+            <button type="button" class="btn sm" (click)="openAssign(c.course)"><hr-icon name="user-plus" [size]="14" /> Asignar</button>
+          </article>
+        } @empty {
+          <hr-empty icon="graduation" title="El catálogo está vacío" message="Crea el primer curso: una inducción es un gran comienzo.">
+            <button type="button" class="btn primary" (click)="openCourseForm()">Crear curso</button>
+          </hr-empty>
+        }
+      </div>
+    }
+
+    @case ('compliance') {
+      @if (mandatoryCourses().length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Persona</th>
+                @for (c of mandatoryCourses(); track c.id) {
+                  <th>{{ c.title }}</th>
+                }
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of compliance(); track row.employee.id) {
+                <tr>
+                  <td>
+                    <a class="person" [routerLink]="['/app/personas', row.employee.id]">
+                      <hr-avatar [name]="fullName(row.employee)" [src]="row.employee.photoUrl" [size]="30" /> {{ fullName(row.employee) }}
+                    </a>
+                  </td>
+                  @for (r of row.rows; track $index) {
+                    <td>
+                      @if (!r) {
+                        <span class="muted">Sin asignar</span>
+                      } @else if (r.progress === 100) {
+                        <span class="badge success"><hr-icon name="check" [size]="12" /> Completo</span>
+                      } @else {
+                        <span class="mini"><span class="progress"><i [style.width.%]="r.progress"></i></span> {{ r.progress }}%</span>
+                      }
+                    </td>
+                  }
+                  <td>
+                    <span class="badge" [class.success]="row.done === row.total" [class.warning]="row.done < row.total">
+                      {{ row.done === row.total ? 'Al día' : row.done + '/' + row.total }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <hr-empty icon="shield" title="Sin cursos obligatorios" message="Marca un curso como obligatorio para hacer seguimiento al cumplimiento." />
+      }
+    }
+  }
+</div>
+
+<dialog #courseDialog class="sheet">
+  <form #cf (submit)="$event.preventDefault(); createCourse(cf)">
+    <div class="sheet-head">
+      <h2>Nuevo curso</h2>
+      <button type="button" class="btn ghost icon" (click)="courseDialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field"><span>Nombre *</span><input class="input" name="title" required placeholder="Ej. Servicio al cliente de excelencia" /></label>
+      <div class="form-grid">
+        <label class="field">
+          <span>Categoría</span>
+          <select class="select" name="category">
+            @for (c of categories; track c) {
+              <option>{{ c }}</option>
+            }
+          </select>
+        </label>
+        <label class="field"><span>Duración (horas)</span><input class="input" type="number" name="hours" min="1" value="4" /></label>
+      </div>
+      <label class="field"><span>Descripción</span><textarea class="textarea" name="description" rows="2"></textarea></label>
+      <label class="check"><input type="checkbox" name="mandatory" /> Es obligatorio para todo el personal</label>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost" (click)="courseDialog.close()">Cancelar</button>
+      <button type="submit" class="btn primary">Crear curso</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #assignDialog class="sheet">
+  <div class="sheet-head">
+    <h2>Asignar “{{ assigning()?.title }}”</h2>
+    <button type="button" class="btn ghost icon" (click)="assignDialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+  </div>
+  <div class="sheet-body">
+    <label class="field">
+      <span>¿A quién?</span>
+      <select class="select" [value]="assignDept()" (change)="assignDept.set($any($event.target).value)">
+        <option value="__all">Todo el equipo</option>
+        @for (d of tenant.current()?.departments ?? []; track d) {
+          <option [value]="d">{{ tenant.terms().department }}: {{ d }}</option>
+        }
+      </select>
+    </label>
+    <p class="muted">Las personas que ya tienen el curso no se duplican. Tendrán 30 días para completarlo.</p>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="btn ghost" (click)="assignDialog.close()">Cancelar</button>
+    <button type="button" class="btn primary" (click)="assign()">Asignar curso</button>
+  </div>
+</dialog>

@@ -1,0 +1,139 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Información y procesos</span>
+      <h1>Documentos</h1>
+      <p>Políticas, procedimientos y recursos de {{ tenant.current()?.name }} en un solo lugar.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn primary" (click)="openForm()"><hr-icon name="upload" [size]="16" /> Publicar documento</button>
+    </div>
+  </header>
+
+  <section class="summary">
+    <div class="ring" [style.--p]="overall()"><b>{{ overall() }}%</b></div>
+    <div>
+      <strong>Cumplimiento de lectura</strong>
+      <p class="muted">Promedio de confirmaciones en documentos obligatorios.</p>
+    </div>
+    @if (pendingForMe().length) {
+      <div class="pending">
+        <hr-icon name="file" [size]="18" />
+        <span>Tienes <b>{{ pendingForMe().length }}</b> {{ pendingForMe().length === 1 ? 'documento pendiente' : 'documentos pendientes' }} por leer</span>
+        <button type="button" class="btn sm primary" (click)="open(pendingForMe()[0])">Leer ahora</button>
+      </div>
+    }
+  </section>
+
+  <div class="toolbar">
+    <label class="search">
+      <hr-icon name="search" [size]="16" />
+      <input [value]="query()" (input)="query.set($any($event.target).value)" placeholder="Buscar documentos…" aria-label="Buscar documentos" />
+    </label>
+  </div>
+  <div class="chips">
+    <button type="button" class="chip" [class.active]="!category()" (click)="category.set(null)">Todos</button>
+    @for (c of categories; track c) {
+      <button type="button" class="chip" [class.active]="category() === c" (click)="category.set(c)">{{ c }}</button>
+    }
+  </div>
+
+  <div class="docs">
+    @for (d of list(); track d.id) {
+      <button type="button" class="doc" (click)="open(d)">
+        <span class="doc-icon" [attr.data-cat]="d.category"><hr-icon name="file" [size]="22" /></span>
+        <span class="doc-body">
+          <span class="doc-top">
+            <span class="cat">{{ d.category }}</span>
+            @if (d.requiresAck) {
+              @if (isAcked(d)) {
+                <span class="badge success"><hr-icon name="check" [size]="12" /> Leído</span>
+              } @else {
+                <span class="badge warning">Pendiente</span>
+              }
+            }
+          </span>
+          <strong>{{ d.title }}</strong>
+          <small>{{ d.description }}</small>
+          @if (d.requiresAck) {
+            <span class="track"><span class="progress"><i [style.width.%]="rate(d)"></i></span> {{ d.acknowledgedBy.length }}/{{ headcount() }}</span>
+          }
+        </span>
+      </button>
+    } @empty {
+      <hr-empty icon="file" title="Sin documentos" message="Publica el reglamento interno o tus políticas para que todos los tengan a mano." />
+    }
+  </div>
+</div>
+
+<dialog #formDialog class="sheet">
+  <form #f (submit)="$event.preventDefault(); create(f)">
+    <div class="sheet-head">
+      <h2>Publicar documento</h2>
+      <button type="button" class="btn ghost icon" (click)="formDialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field"><span>Título *</span><input class="input" name="title" required /></label>
+      <div class="form-grid">
+        <label class="field">
+          <span>Categoría</span>
+          <select class="select" name="category">
+            @for (c of categories; track c) {
+              <option>{{ c }}</option>
+            }
+          </select>
+        </label>
+        <label class="field"><span>Enlace al archivo</span><input class="input" name="url" type="url" placeholder="https://drive.google.com/…" /></label>
+      </div>
+      <label class="field"><span>Resumen</span><textarea class="textarea" name="description" rows="3"></textarea></label>
+      <label class="check"><input type="checkbox" name="requiresAck" checked /> Requiere confirmación de lectura</label>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost" (click)="formDialog.close()">Cancelar</button>
+      <button type="submit" class="btn primary">Publicar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #detailDialog class="sheet wide">
+  @if (detail(); as d) {
+    <div class="sheet-head">
+      <h2>{{ d.title }}</h2>
+      <button type="button" class="btn ghost icon" (click)="detailDialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <p class="muted">{{ d.category }} · publicado {{ d.createdAt | relativeTime }}</p>
+      <p>{{ d.description }}</p>
+      @if (d.url) {
+        <a class="btn" [href]="d.url" target="_blank" rel="noopener"><hr-icon name="globe" [size]="16" /> Abrir archivo</a>
+      }
+      @if (d.requiresAck) {
+        <div class="ack-box">
+          @if (isAcked(d)) {
+            <p class="ok"><hr-icon name="check" [size]="16" /> Ya confirmaste la lectura de este documento.</p>
+          } @else {
+            <p>Al confirmar declaras que leíste y entendiste este documento.</p>
+            <button type="button" class="btn primary" (click)="acknowledge(d)" [disabled]="!me()">He leído y acepto</button>
+          }
+        </div>
+        @if (missing(d).length) {
+          <div>
+            <p class="label">Faltan por confirmar ({{ missing(d).length }})</p>
+            <div class="stack">
+              @for (e of missing(d).slice(0, 12); track e.id) {
+                <hr-avatar [name]="fullName(e)" [src]="e.photoUrl" [size]="30" />
+              }
+            </div>
+          </div>
+        }
+      }
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost danger" (click)="remove(d)"><hr-icon name="trash" [size]="14" /> Eliminar</button>
+      <span class="spacer"></span>
+      @if (d.requiresAck && missing(d).length && tenant.isEnabled('announcements')) {
+        <button type="button" class="btn" (click)="remind(d)"><hr-icon name="megaphone" [size]="14" /> Enviar recordatorio</button>
+      }
+    </div>
+  }
+</dialog>

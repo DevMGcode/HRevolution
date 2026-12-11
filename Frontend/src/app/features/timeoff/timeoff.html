@@ -1,0 +1,125 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Tiempo</span>
+      <h1>Ausencias</h1>
+      <p>Vacaciones, permisos e incapacidades en un solo lugar.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn primary" (click)="openForm()"><hr-icon name="plus" [size]="16" /> Solicitar ausencia</button>
+    </div>
+  </header>
+
+  @if (balances().length) {
+    <section class="balances" aria-label="Tus saldos">
+      @for (b of balances(); track b.id) {
+        <article class="balance" [style.--c]="b.color">
+          <div class="ring" [style.--p]="100 - b.pct"><b>{{ b.left }}</b></div>
+          <div>
+            <strong>{{ b.name }}</strong>
+            <small>{{ b.used }} usados de {{ b.daysPerYear }} al año</small>
+          </div>
+        </article>
+      }
+    </section>
+  }
+
+  <section class="card timeline">
+    <div class="card-title"><h2>Próximas dos semanas</h2></div>
+    <div class="days">
+      @for (d of upcoming(); track d.iso) {
+        <div class="day" [class.weekend]="d.weekend" [class.today]="$first">
+          <small>{{ d.weekday }}</small>
+          <b>{{ d.day }}</b>
+          <div class="who">
+            @for (l of d.people.slice(0, 3); track l.id) {
+              <span class="pip" [class.pending]="l.status === 'pending'" [style.background]="policy(l.policyId)?.color" [title]="store.nameOf(l.employeeId)"></span>
+            }
+            @if (d.people.length > 3) {
+              <small>+{{ d.people.length - 3 }}</small>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    @for (t of [['pending', 'Pendientes'], ['approved', 'Aprobadas'], ['rejected', 'Rechazadas'], ['all', 'Todas']]; track t[0]) {
+      <button type="button" role="tab" [attr.aria-selected]="filter() === t[0]" class="chip" [class.active]="filter() === t[0]" (click)="filter.set($any(t[0]))">
+        {{ t[1] }} <span class="n">{{ $any(counts())[t[0]] }}</span>
+      </button>
+    }
+  </div>
+
+  @for (l of list(); track l.id) {
+    <article class="request">
+      <a [routerLink]="['/app/personas', l.employeeId]"><hr-avatar [name]="store.nameOf(l.employeeId)" [size]="42" /></a>
+      <div class="req-main">
+        <strong>{{ store.nameOf(l.employeeId) }}</strong>
+        <span class="req-meta">
+          <span class="tag" [style.--c]="policy(l.policyId)?.color">{{ policy(l.policyId)?.name ?? 'Ausencia' }}</span>
+          {{ l.from | shortDate }} → {{ l.to | shortDate }} · {{ l.days }} {{ l.days === 1 ? 'día hábil' : 'días hábiles' }}
+        </span>
+        @if (l.reason) {
+          <p class="reason">“{{ l.reason }}”</p>
+        }
+      </div>
+      @if (l.status === 'pending') {
+        <div class="req-actions">
+          <button type="button" class="btn sm" (click)="decide(l, 'rejected')">Rechazar</button>
+          <button type="button" class="btn sm primary" (click)="decide(l, 'approved')"><hr-icon name="check" [size]="14" /> Aprobar</button>
+        </div>
+      } @else {
+        <span [class]="'badge ' + status[l.status].tone">{{ status[l.status].label }}</span>
+      }
+    </article>
+  } @empty {
+    <hr-empty icon="calendar" title="Nada por aquí" message="No hay solicitudes en esta categoría." />
+  }
+</div>
+
+<dialog #dialog class="sheet">
+  <form #f (submit)="$event.preventDefault(); submit(f)">
+    <div class="sheet-head">
+      <h2>Solicitar ausencia</h2>
+      <button type="button" class="btn ghost icon" (click)="dialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span>¿Para quién?</span>
+        <select class="select" name="employeeId" required>
+          @for (e of store.employees.items(); track e.id) {
+            <option [value]="e.id" [selected]="e.id === store.me()?.id">{{ fullName(e) }}</option>
+          }
+        </select>
+      </label>
+      <fieldset class="types">
+        <legend>Tipo</legend>
+        @for (p of policies(); track p.id; let first = $first) {
+          <label class="type" [style.--c]="p.color">
+            <input type="radio" name="policyId" [value]="p.id" [checked]="first" />
+            <span>{{ p.name }}</span>
+          </label>
+        }
+      </fieldset>
+      <div class="field">
+        <span>Fechas · {{ pickingEnd() ? 'elige el último día' : 'elige el primer día' }}</span>
+        <div class="range-picker">
+          <mat-calendar [selected]="range()" (selectedChange)="pick($event)" [startAt]="calendarStart()" />
+          <p class="range-label">
+            <b>{{ from() | shortDate }}</b> → <b>{{ to() | shortDate }}</b>
+          </p>
+        </div>
+      </div>
+      <p class="days-calc">
+        <hr-icon name="clock" [size]="16" /> {{ days() }} {{ days() === 1 ? 'día hábil' : 'días hábiles' }}
+      </p>
+      <label class="field"><span>Motivo (opcional)</span><textarea class="textarea" name="reason" rows="2"></textarea></label>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost" (click)="dialog.close()">Cancelar</button>
+      <button type="submit" class="btn primary">Enviar solicitud</button>
+    </div>
+  </form>
+</dialog>
