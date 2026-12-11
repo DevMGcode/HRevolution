@@ -1,0 +1,185 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Configuración</span>
+      <h1>Haz que {{ org().name }} se sienta en casa</h1>
+      <p>Todos los cambios se aplican al instante y se guardan automáticamente.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="tabs" aria-label="Secciones de configuración">
+      @for (t of tabs; track t.id) {
+        <button type="button" [class.on]="tab() === t.id" (click)="tab.set(t.id)" [attr.aria-current]="tab() === t.id ? 'page' : null">
+          <hr-icon [name]="t.icon" [size]="16" /> {{ t.label }}
+        </button>
+      }
+    </nav>
+
+    <section class="content">
+      @switch (tab()) {
+        @case ('brand') {
+          <div class="card">
+            <h2>Identidad</h2>
+            <div class="identity">
+              <hr-brand-mark [name]="org().name" [logo]="org().branding.logoUrl" [size]="72" />
+              <div class="logo-actions">
+                <label class="btn sm"><hr-icon name="upload" [size]="14" /> Cambiar logo<input type="file" accept="image/*" class="sr-only" (change)="onLogo($event)" /></label>
+                @if (org().branding.logoUrl) {
+                  <button type="button" class="btn sm ghost" (click)="setBranding({ logoUrl: undefined })">Quitar</button>
+                }
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field"><span>Nombre de la empresa</span><input class="input" [value]="org().name" (change)="setText('name', $any($event.target).value)" /></label>
+              <label class="field"><span>Frase de bienvenida</span><input class="input" [value]="org().tagline" (change)="setText('tagline', $any($event.target).value)" /></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Colores y forma</h2>
+            <div class="form-grid">
+              <label class="field">
+                <span>Color principal</span>
+                <span class="color-input"><input type="color" [value]="org().branding.primary" (input)="setBranding({ primary: $any($event.target).value })" /><code>{{ org().branding.primary }}</code></span>
+              </label>
+              <label class="field">
+                <span>Color de acento</span>
+                <span class="color-input"><input type="color" [value]="org().branding.accent" (input)="setBranding({ accent: $any($event.target).value })" /><code>{{ org().branding.accent }}</code></span>
+              </label>
+              <label class="field">
+                <span>Esquinas · {{ org().branding.radius }} px</span>
+                <input type="range" min="4" max="24" [value]="org().branding.radius" (input)="setBranding({ radius: +$any($event.target).value })" />
+              </label>
+            </div>
+            <button type="button" class="btn sm ghost reset" (click)="setBranding({ primary: '#772bfc', accent: '#454bff', radius: 16 })">
+              <hr-icon name="refresh" [size]="14" /> Restaurar paleta original HRevolution
+            </button>
+            <div class="sample">
+              <button type="button" class="btn primary">Botón principal</button>
+              <button type="button" class="btn">Secundario</button>
+              <span class="chip active">Etiqueta</span>
+              <span class="badge brand">Insignia</span>
+              <div class="progress sample-progress"><i style="width: 64%"></i></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Tema</h2>
+            <p class="muted">Preferencia personal de este dispositivo.</p>
+            <div class="theme-grid">
+              @for (t of [['light', 'Claro', 'sun'], ['dark', 'Oscuro', 'moon'], ['system', 'Sistema', 'monitor']]; track t[0]) {
+                <button type="button" class="theme" [class.on]="tenant.prefs().theme === t[0]" (click)="setTheme($any(t[0]))">
+                  <span class="theme-preview" [attr.data-mode]="t[0]"><i></i><i></i></span>
+                  <span><hr-icon [name]="t[2]" [size]="14" /> {{ t[1] }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('modules') {
+          <div class="card">
+            <h2>Módulos activos</h2>
+            <p class="muted">Lo que desactives desaparece del menú y de la búsqueda, sin perder datos.</p>
+            <div class="modules">
+              @for (m of catalog; track m.id) {
+                <label class="module" [class.on]="tenant.isEnabled(m.id)">
+                  <input type="checkbox" class="sr-only" [checked]="tenant.isEnabled(m.id)" (change)="tenant.toggleModule(m.id)" />
+                  <span class="module-icon"><hr-icon [name]="m.icon" /></span>
+                  <span class="module-text">
+                    <strong>{{ m.name }} @if (!m.available) { <span class="badge info">Próximamente</span> }</strong>
+                    <small>{{ m.description }}</small>
+                  </span>
+                  <span class="switch" aria-hidden="true"><i></i></span>
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('language') {
+          <div class="card">
+            <h2>Vocabulario de tu empresa</h2>
+            <p class="muted">Cambia cómo la plataforma nombra las cosas. Se refleja en menús, títulos y formularios.</p>
+            <div class="form-grid">
+              @for (f of termFields; track f.key) {
+                <label class="field">
+                  <span>{{ f.label }}</span>
+                  <input class="input" [value]="org().terminology[f.key]" [placeholder]="f.hint" (change)="setTerm(f.key, $any($event.target).value)" />
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('structure') {
+          <div class="card">
+            <h2>{{ org().terminology.departments }}</h2>
+            <div class="tags">
+              @for (d of org().departments; track d) {
+                <span class="tag">{{ d }} <button type="button" (click)="removeDept(d)" [attr.aria-label]="'Quitar ' + d"><hr-icon name="x" [size]="12" /></button></span>
+              }
+            </div>
+            <form class="inline-add" (submit)="$event.preventDefault(); addDept()">
+              <input class="input" [value]="newDept()" (input)="newDept.set($any($event.target).value)" [placeholder]="'Nueva ' + org().terminology.department.toLowerCase()" />
+              <button type="submit" class="btn">Agregar</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Valores de la cultura</h2>
+            <p class="muted">Se usan en los reconocimientos.</p>
+            <div class="tags">
+              @for (v of org().values; track v) {
+                <span class="tag brand">{{ v }} <button type="button" (click)="removeValue(v)" [attr.aria-label]="'Quitar ' + v"><hr-icon name="x" [size]="12" /></button></span>
+              }
+            </div>
+            <form class="inline-add" (submit)="$event.preventDefault(); addValue()">
+              <input class="input" [value]="newValue()" (input)="newValue.set($any($event.target).value)" placeholder="Nuevo valor" />
+              <button type="submit" class="btn">Agregar</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <h2>Políticas de ausencia</h2>
+              <button type="button" class="btn sm" (click)="addPolicy()"><hr-icon name="plus" [size]="14" /> Agregar</button>
+            </div>
+            @for (p of org().leavePolicies; track p.id) {
+              <div class="policy">
+                <input type="color" [value]="p.color" (input)="updatePolicy(p.id, { color: $any($event.target).value })" aria-label="Color" />
+                <input class="input" [value]="p.name" (change)="updatePolicy(p.id, { name: $any($event.target).value })" aria-label="Nombre" />
+                <label class="days"><input class="input" type="number" min="0" max="365" [value]="p.daysPerYear" (change)="updatePolicy(p.id, { daysPerYear: +$any($event.target).value })" aria-label="Días por año" /> días/año</label>
+                <button type="button" class="btn ghost icon sm" (click)="removePolicy(p.id)" aria-label="Eliminar política"><hr-icon name="trash" [size]="14" /></button>
+              </div>
+            }
+          </div>
+        }
+
+        @case ('data') {
+          <div class="card">
+            <h2>Plantillas de configuración</h2>
+            <p class="muted">Exporta la configuración de esta empresa (marca, módulos, vocabulario y políticas) para replicarla en otra.</p>
+            <div class="row-actions">
+              <button type="button" class="btn" (click)="exportConfig()"><hr-icon name="download" [size]="16" /> Exportar JSON</button>
+              <label class="btn"><hr-icon name="upload" [size]="16" /> Importar como nuevo espacio<input type="file" accept="application/json" class="sr-only" (change)="importConfig($event)" /></label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Datos de este espacio</h2>
+            <div class="row-actions">
+              <button type="button" class="btn" (click)="loadDemo()"><hr-icon name="sparkles" [size]="16" /> Cargar datos de ejemplo</button>
+              <button type="button" class="btn danger" (click)="clearData()"><hr-icon name="refresh" [size]="16" /> Vaciar datos</button>
+            </div>
+          </div>
+          <div class="card danger-zone">
+            <h2>Zona de peligro</h2>
+            <p class="muted">Eliminar el espacio borra su configuración y todos sus datos de este dispositivo.</p>
+            <button type="button" class="btn danger" (click)="deleteWorkspace()"><hr-icon name="trash" [size]="16" /> Eliminar espacio</button>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</div>

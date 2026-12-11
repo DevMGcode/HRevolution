@@ -1,0 +1,121 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Cultura</span>
+      <h1>Muro de {{ terms().kudos.toLowerCase() }}</h1>
+      <p>Celebra en público lo que hace grande a {{ tenant.current()?.name }}.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn primary" (click)="openForm()"><hr-icon name="sparkles" [size]="16" /> Reconocer a alguien</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section>
+      <div class="chips">
+        <button type="button" class="chip" [class.active]="!valueFilter()" (click)="valueFilter.set(null)">Todos los valores</button>
+        @for (v of values(); track v) {
+          <button type="button" class="chip" [class.active]="valueFilter() === v" (click)="valueFilter.set(v)">{{ v }}</button>
+        }
+      </div>
+
+      <div class="wall">
+        @for (k of feed(); track k.id) {
+          <article class="kudo" [class.burst]="burst() === k.id">
+            <div class="people">
+              <a [routerLink]="['/app/personas', k.fromId]"><hr-avatar [name]="store.nameOf(k.fromId)" [size]="36" /></a>
+              <hr-icon name="arrow-right" [size]="16" class="muted" />
+              <a [routerLink]="['/app/personas', k.toId]"><hr-avatar [name]="store.nameOf(k.toId)" [size]="44" /></a>
+              <div class="names">
+                <strong>{{ store.nameOf(k.toId) }}</strong>
+                <small>de {{ store.nameOf(k.fromId) }} · {{ k.createdAt | relativeTime }}</small>
+              </div>
+            </div>
+            <span class="value">✦ {{ k.value }}</span>
+            <p>{{ k.message }}</p>
+            <div class="reactions">
+              @for (r of reactionList(k); track r[0]) {
+                <button type="button" class="reaction" (click)="react(k, r[0])">{{ r[0] }} <span>{{ r[1] }}</span></button>
+              }
+              <div class="add-reaction">
+                @for (e of reactions; track e) {
+                  <button type="button" (click)="react(k, e)" [attr.aria-label]="'Reaccionar con ' + e">{{ e }}</button>
+                }
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <hr-empty icon="sparkles" title="El muro está esperando" message="Un buen reconocimiento puede cambiarle el día a alguien. ¿Quién se lo merece hoy?">
+            <button type="button" class="btn primary" (click)="openForm()">Dar el primero</button>
+          </hr-empty>
+        }
+      </div>
+    </section>
+
+    <aside class="card board">
+      <div class="card-title"><h2>Más reconocidos</h2><hr-icon name="star" class="muted" /></div>
+      @for (p of leaderboard(); track p.id; let i = $index) {
+        <a class="leader" [routerLink]="['/app/personas', p.id]">
+          <span class="pos" [class.gold]="i === 0">{{ i + 1 }}</span>
+          <hr-avatar [name]="p.name" [size]="32" />
+          <span class="leader-name">{{ p.name }}</span>
+          <b>{{ p.count }}</b>
+        </a>
+      } @empty {
+        <p class="muted">Aquí aparecerán las personas más reconocidas.</p>
+      }
+      <div class="values-box">
+        <small>Nuestros valores</small>
+        <div class="value-tags">
+          @for (v of values(); track v) {
+            <span>{{ v }}</span>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<dialog #dialog class="sheet">
+  <form #f (submit)="$event.preventDefault(); send(f)">
+    <div class="sheet-head">
+      <h2>Reconocer a alguien ✨</h2>
+      <button type="button" class="btn ghost icon" (click)="dialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <label class="field">
+          <span>¿A quién?</span>
+          <select class="select" name="toId" required>
+            @for (e of store.employees.items(); track e.id) {
+              <option [value]="e.id">{{ fullName(e) }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>De parte de</span>
+          <select class="select" name="fromId">
+            @for (e of store.employees.items(); track e.id) {
+              <option [value]="e.id" [selected]="e.id === store.me()?.id">{{ fullName(e) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <fieldset class="value-pick">
+        <legend>¿Qué valor representa?</legend>
+        @for (v of values(); track v) {
+          <button type="button" class="chip" [class.active]="selectedValue() === v" (click)="selectedValue.set(v)">{{ v }}</button>
+        }
+      </fieldset>
+      <label class="field">
+        <span>Mensaje</span>
+        <textarea class="textarea" rows="3" maxlength="280" required [value]="message()" (input)="message.set($any($event.target).value)" placeholder="Cuéntale por qué lo que hizo importa…"></textarea>
+        <small class="counter">{{ message().length }}/280</small>
+      </label>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost" (click)="dialog.close()">Cancelar</button>
+      <button type="submit" class="btn primary" [disabled]="!message().trim()">Enviar {{ terms().kudos.toLowerCase() }}</button>
+    </div>
+  </form>
+</dialog>

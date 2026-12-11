@@ -1,0 +1,247 @@
+<div class="layout">
+  <section class="wizard">
+    <header class="wizard-head">
+      <a routerLink="/" class="back-link"><hr-icon name="chevron-left" [size]="16" /> Volver</a>
+      @if (hasWorkspace()) {
+        <a routerLink="/app" class="back-link">Ir a mi espacio actual</a>
+      }
+    </header>
+
+    <ol class="stepper" aria-label="Progreso">
+      @for (label of stepLabels; track label; let i = $index) {
+        <li [class.done]="i < step()" [class.current]="i === step()" [attr.aria-current]="i === step() ? 'step' : null">
+          <span class="bullet">
+            @if (i < step()) {
+              <hr-icon name="check" [size]="14" />
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="step-label">{{ label }}</span>
+        </li>
+      }
+    </ol>
+
+    <form class="panel" (submit)="$event.preventDefault(); step() === 3 ? finish() : next()">
+      @switch (step()) {
+        @case (0) {
+          <h1>Empecemos por <span class="gradient-text">tu empresa</span></h1>
+          <p class="muted">Con esto preparamos una configuración inicial a tu medida. Todo se puede cambiar después.</p>
+
+          <label class="field">
+            <span>Nombre de la empresa</span>
+            <input
+              class="input big"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+              placeholder="Ej. Café La Montaña S.A.S."
+              autocomplete="organization"
+              maxlength="60"
+              required
+              autofocus
+            />
+          </label>
+
+          <fieldset>
+            <legend>¿A qué se dedica?</legend>
+            <div class="industry-grid">
+              @for (p of presets; track p.id) {
+                <button
+                  type="button"
+                  class="industry"
+                  [class.on]="industry() === p.id"
+                  [attr.aria-pressed]="industry() === p.id"
+                  (click)="selectIndustry(p.id)"
+                >
+                  <span class="emoji">{{ p.emoji }}</span>
+                  <span>{{ p.name }}</span>
+                </button>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Tamaño del equipo</legend>
+            <div class="chips">
+              @for (s of sizes; track s) {
+                <button type="button" class="chip" [class.active]="size() === s" (click)="size.set(s)">{{ s }} personas</button>
+              }
+            </div>
+          </fieldset>
+        }
+
+        @case (1) {
+          <h1>Dale <span class="gradient-text">tu identidad</span></h1>
+          <p class="muted">Elige tus colores y sube tu logo. Mira cómo cambia todo a la derecha en tiempo real.</p>
+
+          <fieldset>
+            <legend>Color principal</legend>
+            <div class="colors">
+              @for (c of colorOptions; track c) {
+                <button
+                  type="button"
+                  class="color"
+                  [style.background]="c"
+                  [class.on]="primary() === c"
+                  [attr.aria-label]="'Usar color ' + c"
+                  (click)="primary.set(c)"
+                ></button>
+              }
+              <label class="color custom" title="Color personalizado">
+                <input type="color" [value]="primary()" (input)="primary.set($any($event.target).value)" aria-label="Color principal personalizado" />
+                <hr-icon name="plus" [size]="16" />
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Color de acento</span>
+              <span class="color-input">
+                <input type="color" [value]="accent()" (input)="accent.set($any($event.target).value)" />
+                <code>{{ accent() }}</code>
+              </span>
+            </label>
+            <label class="field">
+              <span>Estilo de esquinas · {{ radius() }} px</span>
+              <input type="range" min="4" max="24" [value]="radius()" (input)="radius.set(+$any($event.target).value)" />
+            </label>
+          </div>
+
+          <div class="logo-drop">
+            <hr-brand-mark [name]="displayName()" [logo]="logo()" [size]="64" />
+            <div>
+              <strong>Logo de la empresa</strong>
+              <p class="muted">PNG, SVG o JPG de hasta 400 KB. Si no tienes uno, usamos tus iniciales.</p>
+              <div class="logo-actions">
+                <label class="btn sm">
+                  <hr-icon name="upload" [size]="14" /> Subir logo
+                  <input type="file" accept="image/*" class="sr-only" (change)="onLogo($event)" />
+                </label>
+                @if (logo()) {
+                  <button type="button" class="btn sm ghost" (click)="logo.set(undefined)">Quitar</button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @case (2) {
+          <h1>Así <span class="gradient-text">trabaja tu equipo</span></h1>
+          <p class="muted">Activa los módulos que necesitas hoy. Puedes sumar más en cualquier momento.</p>
+
+          <fieldset>
+            <legend>¿Cómo llaman a su gente?</legend>
+            <div class="chips">
+              @for (l of labelOptions; track l) {
+                <button type="button" class="chip" [class.active]="employeesLabel() === l" (click)="employeesLabel.set(l)">{{ l }}</button>
+              }
+              @if (!labelOptions.includes(employeesLabel())) {
+                <button type="button" class="chip active">{{ employeesLabel() }}</button>
+              }
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Módulos</legend>
+            <div class="module-grid">
+              @for (m of catalog; track m.id) {
+                <label class="module" [class.on]="modules().includes(m.id)">
+                  <input type="checkbox" class="sr-only" [checked]="modules().includes(m.id)" (change)="toggleModule(m.id)" />
+                  <span class="module-icon"><hr-icon [name]="m.icon" /></span>
+                  <span class="module-text">
+                    <strong>{{ m.id === 'people' ? employeesLabel() : m.name }}</strong>
+                    <small>{{ m.description }}</small>
+                  </span>
+                  <span class="switch" aria-hidden="true"><i></i></span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+
+        @case (3) {
+          <div class="done">
+            <hr-brand-mark [name]="displayName()" [logo]="logo()" [size]="84" />
+            <h1>Todo listo, <span class="gradient-text">{{ displayName() }}</span></h1>
+            <p class="muted">Tu espacio tendrá {{ modules().length }} módulos activos y hablará de “{{ employeesLabel() }}”.</p>
+          </div>
+
+          <fieldset>
+            <legend>¿Cómo quieres empezar?</legend>
+            <div class="start-grid">
+              <button type="button" class="start" [class.on]="withDemo()" (click)="withDemo.set(true)">
+                <hr-icon name="sparkles" [size]="22" />
+                <strong>Con datos de ejemplo</strong>
+                <small>Explora todo con personas, vacantes y solicitudes de muestra.</small>
+              </button>
+              <button type="button" class="start" [class.on]="!withDemo()" (click)="withDemo.set(false)">
+                <hr-icon name="file" [size]="22" />
+                <strong>Desde cero</strong>
+                <small>Un espacio limpio para cargar tu información real.</small>
+              </button>
+            </div>
+          </fieldset>
+        }
+      }
+
+      <footer class="actions">
+        @if (step() > 0) {
+          <button type="button" class="btn ghost" (click)="back()"><hr-icon name="chevron-left" [size]="16" /> Atrás</button>
+        }
+        <span class="spacer"></span>
+        @if (step() < 3) {
+          <button type="submit" class="btn primary lg" [disabled]="!canContinue()">
+            Continuar <hr-icon name="arrow-right" [size]="18" />
+          </button>
+        } @else {
+          <button type="submit" class="btn primary lg" [disabled]="busy()">{{ busy() ? 'Creando tu espacio…' : 'Crear mi espacio' }} <hr-icon name="sparkles" [size]="18" /></button>
+        }
+      </footer>
+    </form>
+  </section>
+
+  <aside class="preview" aria-label="Vista previa">
+    <p class="preview-label"><span class="pulse"></span> Vista previa en vivo</p>
+    <div class="device">
+      <div class="device-side">
+        <div class="device-org">
+          <hr-brand-mark [name]="displayName()" [logo]="logo()" [size]="30" />
+          <b>{{ displayName() }}</b>
+        </div>
+        <span class="device-nav on"><hr-icon name="home" [size]="14" /> Inicio</span>
+        @for (m of catalog; track m.id) {
+          @if (modules().includes(m.id)) {
+            <span class="device-nav"><hr-icon [name]="m.icon" [size]="14" /> {{ m.id === 'people' ? employeesLabel() : m.name }}</span>
+          }
+        }
+      </div>
+      <div class="device-main">
+        <small class="muted">{{ preset().emoji }} {{ preset().name }} · {{ size() }} personas</small>
+        <h3>¡Hola, equipo de {{ displayName() }}!</h3>
+        <div class="device-cards">
+          <div class="d-card brand">
+            <small>{{ employeesLabel() }}</small>
+            <b>{{ size().split('-')[0] }}</b>
+          </div>
+          <div class="d-card">
+            <small>Solicitudes</small>
+            <b>4</b>
+          </div>
+          <div class="d-card wide">
+            <small>Nuestros valores</small>
+            <div class="tags">
+              @for (v of preset().values; track v) {
+                <span>{{ v }}</span>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="d-btns">
+          <span class="d-btn primary">Acción principal</span>
+          <span class="d-btn">Secundaria</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>

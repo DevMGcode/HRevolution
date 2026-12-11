@@ -1,0 +1,182 @@
+<div class="page">
+  <section class="hello">
+    <div>
+      <p class="date">{{ today }}</p>
+      <h1>{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }} <span class="wave">👋</span></h1>
+      <p class="muted">{{ org().tagline }}</p>
+    </div>
+    <div class="quick">
+      @if (tenant.isEnabled('timeoff')) {
+        <a class="btn" routerLink="/app/ausencias" [queryParams]="{ nueva: 1 }"><hr-icon name="calendar" [size]="16" /> Pedir ausencia</a>
+      }
+      @if (tenant.isEnabled('recognition')) {
+        <a class="btn primary" routerLink="/app/reconocimientos" [queryParams]="{ nuevo: 1 }"><hr-icon name="sparkles" [size]="16" /> Dar {{ terms().kudos.toLowerCase() }}</a>
+      }
+    </div>
+  </section>
+
+  @if (store.employees.count() === 0) {
+    <section class="welcome card">
+      <div>
+        <span class="eyebrow">Primeros pasos</span>
+        <h2>Tu espacio está listo. ¿Por dónde empezamos?</h2>
+        <p class="muted">Completa estos pasos para que tu equipo sienta la plataforma como propia.</p>
+      </div>
+      <ol class="checklist">
+        <li><a routerLink="/app/configuracion"><span class="n">1</span> Ajusta tu marca y vocabulario <hr-icon name="arrow-right" [size]="16" /></a></li>
+        @if (tenant.isEnabled('people')) {
+          <li><a routerLink="/app/personas" [queryParams]="{ nueva: 1 }"><span class="n">2</span> Agrega a tu primera persona <hr-icon name="arrow-right" [size]="16" /></a></li>
+        }
+        @if (tenant.isEnabled('announcements')) {
+          <li><a routerLink="/app/comunicados"><span class="n">3</span> Publica un comunicado de bienvenida <hr-icon name="arrow-right" [size]="16" /></a></li>
+        }
+      </ol>
+    </section>
+  }
+
+  <section class="stats">
+    @for (s of stats(); track s.label; let i = $index) {
+      <a class="stat" [class.hero]="i === 0" [routerLink]="s.link">
+        <span class="stat-icon"><hr-icon [name]="s.icon" /></span>
+        <span class="stat-value">{{ s.value }}</span>
+        <span class="stat-label">{{ s.label }}</span>
+        <small>{{ s.hint }}</small>
+      </a>
+    }
+  </section>
+
+  <section class="bento">
+    @if (tenant.isEnabled('timeoff')) {
+      <article class="card approvals">
+        <div class="card-title">
+          <h2>Por aprobar</h2>
+          <a class="btn sm ghost" routerLink="/app/ausencias">Ver todo</a>
+        </div>
+        @for (l of pending().slice(0, 4); track l.id) {
+          <div class="row">
+            <hr-avatar [name]="store.nameOf(l.employeeId)" [size]="38" />
+            <div class="row-text">
+              <strong>{{ store.nameOf(l.employeeId) }}</strong>
+              <small>{{ policyName(l) }} · {{ l.days }} {{ l.days === 1 ? 'día' : 'días' }}</small>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn sm icon ghost" (click)="decide(l, 'rejected')" aria-label="Rechazar"><hr-icon name="x" [size]="16" /></button>
+              <button type="button" class="btn sm icon primary" (click)="decide(l, 'approved')" aria-label="Aprobar"><hr-icon name="check" [size]="16" /></button>
+            </div>
+          </div>
+        } @empty {
+          <p class="empty-line">✨ Todo al día. No hay solicitudes pendientes.</p>
+        }
+      </article>
+    }
+
+    @if (myTodos().length) {
+      <article class="card todos">
+        <div class="card-title"><h2>Tus pendientes</h2><span class="badge warning">{{ myTodos().length }}</span></div>
+        <ul>
+          @for (t of myTodos(); track t.label) {
+            <li>
+              <a [routerLink]="t.link">
+                <span class="todo-icon"><hr-icon [name]="t.icon" [size]="16" /></span>
+                <span><strong>{{ t.label }}</strong><small>{{ t.meta }}</small></span>
+                <hr-icon name="chevron-right" [size]="16" class="muted" />
+              </a>
+            </li>
+          }
+        </ul>
+      </article>
+    }
+
+    @if (tenant.isEnabled('announcements') && pinned(); as a) {
+      <article class="card announcement">
+        <span class="badge brand"><hr-icon name="pin2" [size]="12" /> Destacado</span>
+        <h2>{{ a.title }}</h2>
+        <p>{{ a.body }}</p>
+        <a routerLink="/app/comunicados" class="link">Leer comunicados <hr-icon name="arrow-right" [size]="14" /></a>
+      </article>
+    }
+
+    @if (tenant.isEnabled('performance') && companyObjective(); as o) {
+      <article class="card objective">
+        <div class="card-title">
+          <h2>Objetivo de la empresa</h2>
+          <span class="badge">{{ o.quarter }}</span>
+        </div>
+        <div class="ring" [style.--p]="o.avg">
+          <span>{{ o.avg }}%</span>
+        </div>
+        <p class="obj-title">{{ o.title }}</p>
+        <a routerLink="/app/desempeno" class="link">Ver OKR <hr-icon name="arrow-right" [size]="14" /></a>
+      </article>
+    }
+
+    @if (tenant.isEnabled('people') && store.upcomingBirthdays().length) {
+      <article class="card">
+        <div class="card-title"><h2>Cumpleaños</h2><hr-icon name="cake" class="muted" /></div>
+        @for (e of store.upcomingBirthdays(); track e.id) {
+          <a class="row" [routerLink]="['/app/personas', e.id]">
+            <hr-avatar [name]="fullName(e)" [size]="34" />
+            <div class="row-text">
+              <strong>{{ fullName(e) }}</strong>
+              <small>{{ e.department }}</small>
+            </div>
+            <span class="badge" [class.warning]="birthdayLabel(e.birthday).includes('Hoy')">{{ birthdayLabel(e.birthday) }}</span>
+          </a>
+        }
+      </article>
+    }
+
+    @if (tenant.isEnabled('recognition')) {
+      <article class="card kudos">
+        <div class="card-title">
+          <h2>{{ terms().kudos }} recientes</h2>
+          <a class="btn sm ghost" routerLink="/app/reconocimientos">Ver muro</a>
+        </div>
+        @for (k of latestKudos(); track k.id) {
+          <div class="kudo">
+            <div class="kudo-head">
+              <hr-avatar [name]="store.nameOf(k.toId)" [size]="28" />
+              <strong>{{ store.nameOf(k.toId) }}</strong>
+              <span class="badge brand">{{ k.value }}</span>
+            </div>
+            <p>“{{ k.message }}”</p>
+            <small class="muted">de {{ store.nameOf(k.fromId) }} · {{ k.createdAt | relativeTime }}</small>
+          </div>
+        } @empty {
+          <p class="empty-line">Sé la primera persona en reconocer a alguien. 💜</p>
+        }
+      </article>
+    }
+
+    @if (tenant.isEnabled('people') && byDepartment().length) {
+      <article class="card departments">
+        <div class="card-title"><h2>{{ terms().employees }} por {{ terms().department.toLowerCase() }}</h2></div>
+        <ul class="bars">
+          @for (d of byDepartment(); track d.name) {
+            <li>
+              <span class="bar-label">{{ d.name }}</span>
+              <span class="bar"><i [style.width.%]="d.pct"></i></span>
+              <span class="bar-value">{{ d.count }}</span>
+            </li>
+          }
+        </ul>
+      </article>
+    }
+
+    @if (tenant.isEnabled('timeoff')) {
+      <article class="card away">
+        <div class="card-title"><h2>Fuera hoy</h2><hr-icon name="globe" class="muted" /></div>
+        @if (store.onLeaveToday().length) {
+          <div class="stack">
+            @for (e of store.onLeaveToday(); track e.id) {
+              <hr-avatar [name]="fullName(e)" [size]="40" />
+            }
+          </div>
+          <p class="muted small">{{ store.onLeaveToday().length }} {{ store.onLeaveToday().length === 1 ? 'persona está' : 'personas están' }} de ausencia hoy.</p>
+        } @else {
+          <p class="empty-line">Todo el equipo está disponible hoy.</p>
+        }
+      </article>
+    }
+  </section>
+</div>

@@ -1,0 +1,256 @@
+.jobs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 18px;
+}
+
+.job {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-strong);
+  text-align: left;
+  cursor: pointer;
+
+  > strong,
+  > small {
+    display: block;
+  }
+
+  &:is(button) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  strong {
+    font-size: 14px;
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--text-subtle);
+  }
+
+  &.on {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+
+  &.paused {
+    opacity: 0.7;
+  }
+}
+
+.job-main,
+.job-status {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(230px, 1fr));
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  align-items: start;
+}
+
+.column {
+  min-height: 320px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  border: 1.5px dashed transparent;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+
+  &.over {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px 12px;
+
+    h2 {
+      font-size: 15px;
+      flex: 1;
+    }
+  }
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+
+  &[data-stage='screening'] {
+    background: var(--info);
+  }
+  &[data-stage='interview'] {
+    background: var(--warning);
+  }
+  &[data-stage='offer'] {
+    background: var(--brand);
+  }
+  &[data-stage='hired'] {
+    background: var(--success);
+  }
+}
+
+.count {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--text-muted);
+}
+
+.candidate {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+
+    .cand-move {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible .cand-move {
+    opacity: 1;
+  }
+
+  &.dragging {
+    opacity: 0.4;
+    transform: rotate(-2deg);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cand-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+
+  div {
+    display: grid;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  strong {
+    font-size: 14px;
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--text-subtle);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.cand-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+
+  small {
+    font-size: 11px;
+    color: var(--text-subtle);
+  }
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--border-strong);
+    transform: rotate(45deg);
+
+    &.on {
+      background: var(--warning);
+    }
+  }
+}
+
+.cand-move {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  button {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-strong);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+}
+
+@media (hover: none) {
+  .cand-move {
+    opacity: 1;
+  }
+}
+
+.drop-hint {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-subtle);
+}

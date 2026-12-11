@@ -1,0 +1,191 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Seguimiento y análisis</span>
+      <h1>Analítica e informes</h1>
+      <p>Indicadores en vivo de {{ tenant.current()?.name }}, calculados con la información de todos los módulos.</p>
+    </div>
+    <div class="page-actions no-print">
+      <div class="seg" role="group" aria-label="Periodo">
+        @for (p of periods; track p.id) {
+          <button type="button" [class.on]="period() === p.id" [attr.aria-pressed]="period() === p.id" (click)="period.set(p.id)">{{ p.label }}</button>
+        }
+      </div>
+      <button type="button" class="btn primary" [matMenuTriggerFor]="reports"><hr-icon name="download" [size]="16" /> Generar informe</button>
+      <mat-menu #reports="matMenu" xPosition="before">
+        <button mat-menu-item (click)="print()"><hr-icon name="file" [size]="16" /> Resumen ejecutivo (PDF)</button>
+        <button mat-menu-item (click)="exportPeople()"><hr-icon name="users" [size]="16" /> Directorio de {{ tenant.terms().employees.toLowerCase() }} (Excel)</button>
+        @if (tenant.isEnabled('timeoff')) {
+          <button mat-menu-item (click)="exportLeaves()"><hr-icon name="calendar" [size]="16" /> Ausencias (Excel)</button>
+        }
+        @if (tenant.isEnabled('learning')) {
+          <button mat-menu-item (click)="exportLearning()"><hr-icon name="graduation" [size]="16" /> Formación y cumplimiento (Excel)</button>
+        }
+        @if (tenant.isEnabled('recruitment')) {
+          <button mat-menu-item (click)="exportRecruitment()"><hr-icon name="briefcase" [size]="16" /> Reclutamiento (Excel)</button>
+        }
+        @if (tenant.isEnabled('documents')) {
+          <button mat-menu-item (click)="exportDocuments()"><hr-icon name="shield" [size]="16" /> Lectura de documentos (Excel)</button>
+        }
+      </mat-menu>
+    </div>
+  </header>
+
+  <p class="print-only print-meta">Informe generado el {{ generatedAt.toLocaleString('es-CO') }} · Periodo: últimos {{ period() }} días</p>
+
+  <section class="kpis">
+    <article class="kpi">
+      <span>{{ tenant.terms().employees }}</span>
+      <b>{{ headcount() }}</b>
+      <small>{{ newHires() }} ingresos en el periodo</small>
+    </article>
+    <article class="kpi">
+      <span>Antigüedad promedio</span>
+      <b>{{ tenure() }} <em>años</em></b>
+      <small>{{ byDepartment().length }} {{ tenant.terms().departments.toLowerCase() }}</small>
+    </article>
+    @if (tenant.isEnabled('timeoff')) {
+      <article class="kpi" matTooltip="Días de ausencia aprobados sobre los días laborables del periodo">
+        <span>Ausentismo</span>
+        <b>{{ absenteeism() }}<em>%</em></b>
+        <small>{{ absenceDays() }} días aprobados</small>
+      </article>
+    }
+    @if (tenant.isEnabled('learning')) {
+      <article class="kpi">
+        <span>Cursos obligatorios completados</span>
+        <b>{{ learning().compliance }}<em>%</em></b>
+        <small>{{ learning().hours }} h completadas</small>
+      </article>
+    }
+    @if (tenant.isEnabled('performance')) {
+      <article class="kpi">
+        <span>Avance de objetivos</span>
+        <b>{{ okr().avg }}<em>%</em></b>
+        <small>{{ okr().onTrack }} de {{ okr().total }} en buen camino</small>
+      </article>
+    }
+  </section>
+
+  <section class="insights card">
+    <h2 class="card-title"><hr-icon name="sparkles" [size]="18" /> Lo más importante</h2>
+    <ul>
+      @for (h of highlights(); track h.text) {
+        <li [attr.data-tone]="h.tone">{{ h.text }}</li>
+      }
+    </ul>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h2 class="card-title">{{ tenant.terms().employees }} por {{ tenant.terms().department.toLowerCase() }}</h2>
+      <ul class="bars">
+        @for (b of byDepartment(); track b.label) {
+          <li>
+            <span class="lbl">{{ b.label }}</span>
+            <span class="bar"><i [style.width.%]="(b.value / max(byDepartment())) * 100"></i></span>
+            <b>{{ b.value }}</b>
+          </li>
+        }
+      </ul>
+    </article>
+
+    <article class="card">
+      <h2 class="card-title">Estado de la plantilla</h2>
+      <div class="donut-wrap">
+        <div class="donut" [style.background]="donut(byStatus())"><span><b>{{ headcount() }}</b>total</span></div>
+        <ul class="legend">
+          @for (b of byStatus(); track b.label) {
+            <li><i [style.background]="b.color"></i>{{ b.label }} <b>{{ b.value }}</b></li>
+          }
+        </ul>
+      </div>
+    </article>
+
+    @if (tenant.isEnabled('recruitment')) {
+      <article class="card">
+        <h2 class="card-title">Embudo de selección <span class="badge brand">{{ conversion() }}% conversión</span></h2>
+        <ul class="funnel">
+          @for (b of funnel(); track b.label; let i = $index) {
+            <li [style.--w]="(b.value / max(funnel())) * 100" [style.--i]="i">
+              <span>{{ b.label }}</span><b>{{ b.value }}</b>
+            </li>
+          }
+        </ul>
+        <p class="foot">{{ openJobs() }} vacantes abiertas</p>
+      </article>
+    }
+
+    @if (tenant.isEnabled('timeoff')) {
+      <article class="card">
+        <h2 class="card-title">Días de ausencia por tipo</h2>
+        <ul class="bars">
+          @for (b of leaveByPolicy(); track b.label) {
+            <li>
+              <span class="lbl">{{ b.label }}</span>
+              <span class="bar"><i [style.width.%]="(b.value / max(leaveByPolicy())) * 100" [style.background]="b.color"></i></span>
+              <b>{{ b.value }}</b>
+            </li>
+          }
+        </ul>
+      </article>
+    }
+
+    @if (tenant.isEnabled('recognition')) {
+      <article class="card">
+        <h2 class="card-title">{{ tenant.terms().kudos }} por valor <span class="badge success">{{ recognitionReach() }}% alcance</span></h2>
+        <ul class="bars">
+          @for (b of kudosByValue(); track b.label) {
+            <li>
+              <span class="lbl">{{ b.label }}</span>
+              <span class="bar"><i class="alt" [style.width.%]="(b.value / max(kudosByValue())) * 100"></i></span>
+              <b>{{ b.value }}</b>
+            </li>
+          }
+        </ul>
+        <p class="foot">{{ kudosTotal() }} en el periodo</p>
+      </article>
+    }
+
+    @if (tenant.isEnabled('performance')) {
+      <article class="card">
+        <h2 class="card-title">Salud de los objetivos</h2>
+        <div class="health">
+          <div><b class="ok">{{ okr().onTrack }}</b><span>En buen camino<br /><small>≥ 70%</small></span></div>
+          <div><b class="mid">{{ okr().atRisk }}</b><span>En riesgo<br /><small>40–69%</small></span></div>
+          <div><b class="bad">{{ okr().behind }}</b><span>Rezagados<br /><small>&lt; 40%</small></span></div>
+        </div>
+      </article>
+    }
+
+    @if (tenant.isEnabled('learning') || tenant.isEnabled('documents')) {
+      <article class="card">
+        <h2 class="card-title">Cumplimiento</h2>
+        <div class="rings">
+          @if (tenant.isEnabled('learning')) {
+            <div>
+              <div class="ring" [style.--p]="learning().compliance"><b>{{ learning().compliance }}%</b></div>
+              <span>Cursos obligatorios</span>
+              @if (learning().overdue) {
+                <small class="warn">{{ learning().overdue }} vencidos</small>
+              }
+            </div>
+            <div>
+              <div class="ring alt" [style.--p]="learning().completion"><b>{{ learning().completion }}%</b></div>
+              <span>Inscripciones completadas</span>
+            </div>
+          }
+          @if (tenant.isEnabled('documents')) {
+            <div>
+              <div class="ring ok" [style.--p]="docs().rate"><b>{{ docs().rate }}%</b></div>
+              <span>Lectura de políticas</span>
+              @if (docs().pending) {
+                <small class="warn">{{ docs().pending }} lecturas pendientes</small>
+              }
+            </div>
+          }
+        </div>
+      </article>
+    }
+  </section>
+</div>

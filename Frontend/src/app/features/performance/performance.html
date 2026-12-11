@@ -1,0 +1,109 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Desempeño</span>
+      <h1>Objetivos y resultados clave</h1>
+      <p>Alinea a toda la organización alrededor de lo que importa este trimestre.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn primary" (click)="openForm()"><hr-icon name="plus" [size]="16" /> Nuevo objetivo</button>
+    </div>
+  </header>
+
+  <section class="summary">
+    <div class="big-ring" [style.--p]="overall()">
+      <span><b>{{ overall() }}%</b><small>avance global</small></span>
+    </div>
+    <div class="scope-tabs">
+      <button type="button" class="chip" [class.active]="scope() === 'all'" (click)="scope.set('all')">Todos</button>
+      @for (s of scopes; track s.id) {
+        <button type="button" class="chip" [class.active]="scope() === s.id" (click)="scope.set(s.id)">
+          <hr-icon [name]="s.icon" [size]="14" /> {{ s.label }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <div class="objectives">
+    @for (o of objectives(); track o.id) {
+      <article class="objective" [attr.data-scope]="o.scope">
+        <header>
+          <span class="badge brand">{{ scopeLabel(o.scope) }}</span>
+          <span class="badge">{{ o.quarter }}</span>
+          <span [class]="'badge ' + health(progress(o)).tone">{{ health(progress(o)).label }}</span>
+          <button type="button" class="btn ghost icon sm del" (click)="remove(o)" aria-label="Eliminar objetivo"><hr-icon name="trash" [size]="14" /></button>
+        </header>
+        <h2>{{ o.title }}</h2>
+        <a class="owner" [routerLink]="['/app/personas', o.ownerId]">
+          <hr-avatar [name]="store.nameOf(o.ownerId)" [size]="24" /> {{ store.nameOf(o.ownerId) }}
+        </a>
+        <div class="total">
+          <div class="progress"><i [style.width.%]="progress(o)"></i></div>
+          <b>{{ progress(o) }}%</b>
+        </div>
+        <ul class="krs">
+          @for (k of o.keyResults; track k.id) {
+            <li>
+              <span>{{ k.title }}</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                [value]="k.progress"
+                (change)="setProgress(o, k.id, +$any($event.target).value)"
+                [attr.aria-label]="'Avance de ' + k.title"
+              />
+              <b>{{ k.progress }}%</b>
+            </li>
+          }
+        </ul>
+      </article>
+    } @empty {
+      <hr-empty icon="target" title="Sin objetivos todavía" message="Define el primer objetivo y sus resultados clave para que todos sepan hacia dónde van.">
+        <button type="button" class="btn primary" (click)="openForm()">Crear objetivo</button>
+      </hr-empty>
+    }
+  </div>
+</div>
+
+<dialog #dialog class="sheet">
+  <form #f (submit)="$event.preventDefault(); create(f)">
+    <div class="sheet-head">
+      <h2>Nuevo objetivo</h2>
+      <button type="button" class="btn ghost icon" (click)="dialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field"><span>Objetivo *</span><input class="input" name="title" required placeholder="Ej. Ser la empresa favorita de nuestros clientes" /></label>
+      <div class="form-grid">
+        <label class="field">
+          <span>Alcance</span>
+          <select class="select" name="scope">
+            @for (s of scopes; track s.id) {
+              <option [value]="s.id">{{ s.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Responsable</span>
+          <select class="select" name="ownerId">
+            @for (e of store.employees.items(); track e.id) {
+              <option [value]="e.id">{{ fullName(e) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <fieldset class="kr-fields">
+        <legend>Resultados clave</legend>
+        @for (k of krDrafts(); track $index; let i = $index) {
+          <input class="input" [value]="k" (input)="updateKr(i, $any($event.target).value)" [placeholder]="'Resultado clave ' + (i + 1)" />
+        }
+        <button type="button" class="btn sm ghost" (click)="krDrafts.set([...krDrafts(), ''])"><hr-icon name="plus" [size]="14" /> Agregar otro</button>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn ghost" (click)="dialog.close()">Cancelar</button>
+      <button type="submit" class="btn primary">Crear objetivo</button>
+    </div>
+  </form>
+</dialog>

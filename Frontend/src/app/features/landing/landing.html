@@ -1,0 +1,197 @@
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="nav glass">
+  <a routerLink="/" class="logo" aria-label="Inicio">
+    <span class="logo-mark">H</span>
+    <span>{{ config.config().platformName }}</span>
+  </a>
+  <nav aria-label="Secciones">
+    <a href="#producto">Producto</a>
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#modulos">Módulos</a>
+  </nav>
+  <div class="nav-cta">
+    <a class="btn ghost login" routerLink="/session">Iniciar sesión</a>
+    @if (tenant.hasWorkspace()) {
+      <a class="btn primary" routerLink="/app">Ir a mi espacio <hr-icon name="arrow-right" [size]="16" /></a>
+    } @else {
+      <a class="btn primary" routerLink="/crear">Empezar gratis</a>
+    }
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-copy">
+    <span class="pill"><span class="pulse"></span> Plataforma de gestión humana de marca blanca</span>
+    <h1>
+      La plataforma de personas que <span class="gradient-text">se viste con tu marca</span>
+    </h1>
+    <p class="lead">
+      Reclutamiento, ausencias, desempeño, reconocimientos y comunicación interna en un solo lugar.
+      Configúrala en minutos para que cada empresa la sienta propia, sin escribir una línea de código.
+    </p>
+    <div class="hero-cta">
+      @if (config.config().allowSignup) {
+        <a class="btn primary lg" routerLink="/crear">Crear mi espacio <hr-icon name="arrow-right" [size]="18" /></a>
+      }
+      <button type="button" class="btn lg" (click)="launchDemo()">
+        <hr-icon name="sparkles" [size]="18" /> Probar con datos de ejemplo
+      </button>
+    </div>
+    <ul class="proof">
+      <li><hr-icon name="check" [size]="16" /> Sin tarjeta de crédito</li>
+      <li><hr-icon name="check" [size]="16" /> Lista en 2 minutos</li>
+      <li><hr-icon name="check" [size]="16" /> Código abierto</li>
+    </ul>
+  </div>
+
+  <div class="hero-visual">
+    <div class="swatches" role="radiogroup" aria-label="Previsualizar sector">
+      <span>Pruébalo:</span>
+      @for (p of presets; track p.id) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="preview().id === p.id"
+          [class.on]="preview().id === p.id"
+          [style.background]="'linear-gradient(135deg,' + p.primary + ',' + p.accent + ')'"
+          [title]="p.name"
+          [attr.aria-label]="p.name"
+          (click)="preview.set(p)"
+        ></button>
+      }
+    </div>
+
+    <div class="mock" aria-hidden="true">
+      <div class="mock-side">
+        <div class="mock-org">
+          <span class="mock-logo">{{ previewName()[0] }}</span>
+          <b>{{ previewName() }}</b>
+        </div>
+        <span class="mock-nav on"><hr-icon name="home" [size]="14" /> Inicio</span>
+        <span class="mock-nav"><hr-icon name="users" [size]="14" /> {{ preview().terminology.employees }}</span>
+        <span class="mock-nav"><hr-icon name="calendar" [size]="14" /> Ausencias</span>
+        <span class="mock-nav"><hr-icon name="sparkles" [size]="14" /> {{ preview().terminology.kudos }}</span>
+        <span class="mock-nav"><hr-icon name="target" [size]="14" /> Desempeño</span>
+      </div>
+      <div class="mock-main">
+        <div class="mock-hello">
+          <small>{{ preview().emoji }} {{ preview().name }}</small>
+          <b>¡Buenos días, equipo!</b>
+        </div>
+        <div class="mock-grid">
+          <div class="mock-card big">
+            <small>{{ preview().terminology.employees }}</small>
+            <b>128</b>
+            <svg viewBox="0 0 120 36" preserveAspectRatio="none">
+              <path d="M0 30 L15 26 L30 28 L45 18 L60 20 L75 12 L90 14 L105 6 L120 8" />
+            </svg>
+          </div>
+          <div class="mock-card">
+            <small>eNPS</small>
+            <b>+42</b>
+          </div>
+          <div class="mock-card accent">
+            <small>{{ preview().terminology.kudos }}</small>
+            <b>36</b>
+          </div>
+          <div class="mock-card wide">
+            <small>Valores</small>
+            <div class="mock-tags">
+              @for (v of preview().values; track v) {
+                <span>{{ v }}</span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="industries" aria-label="Sectores">
+  <p>Diseñada para cualquier sector</p>
+  <div class="marquee">
+    <div class="track">
+      @for (round of [1, 2]; track round) {
+        @for (p of presets; track p.id) {
+          <span>{{ p.emoji }} {{ p.name }}</span>
+        }
+      }
+    </div>
+  </div>
+</section>
+
+<section id="producto" class="section">
+  <span class="eyebrow">Por qué es diferente</span>
+  <h2>Una sola plataforma, <span class="gradient-text">infinitas empresas</span></h2>
+  <p class="section-lead">
+    Las herramientas de RR. HH. suelen obligar a las empresas a adaptarse a ellas. Aquí es al revés.
+  </p>
+  <div class="bento">
+    @for (f of features; track f.title; let i = $index) {
+      <article class="bento-card" [class.feature]="i === 0" [class.tall]="i === 1">
+        <span class="bento-icon"><hr-icon [name]="f.icon" [size]="22" /></span>
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.text }}</p>
+        @if (i === 0) {
+          <div class="palette-demo" aria-hidden="true">
+            @for (p of presets; track p.id) {
+              <i [style.background]="p.primary"></i>
+            }
+          </div>
+        }
+      </article>
+    }
+  </div>
+</section>
+
+<section id="como-funciona" class="section">
+  <span class="eyebrow">Cómo funciona</span>
+  <h2>De cero a tu propio portal en tres pasos</h2>
+  <ol class="steps">
+    @for (s of steps; track s.n) {
+      <li>
+        <span class="step-n">{{ s.n }}</span>
+        <h3>{{ s.title }}</h3>
+        <p>{{ s.text }}</p>
+      </li>
+    }
+  </ol>
+</section>
+
+<section id="modulos" class="section">
+  <span class="eyebrow">Módulos</span>
+  <h2>Activa solo lo que tu empresa necesita</h2>
+  <div class="modules">
+    @for (m of modules; track m.id) {
+      <article class="module">
+        <span class="module-icon"><hr-icon [name]="m.icon" /></span>
+        <div>
+          <h3>
+            {{ m.name }}
+            @if (!m.available) {
+              <span class="badge info">Próximamente</span>
+            }
+          </h3>
+          <p>{{ m.description }}</p>
+        </div>
+      </article>
+    }
+  </div>
+</section>
+
+<section class="cta-final">
+  <div class="cta-card">
+    <h2>Haz parte de la nueva forma de cuidar a las personas</h2>
+    <p>Crea el espacio de tu empresa hoy. Es gratis y puedes cambiarlo todo cuando quieras.</p>
+    <div class="hero-cta">
+      <a class="btn lg light" routerLink="/crear">Crear mi espacio <hr-icon name="arrow-right" [size]="18" /></a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <span>© {{ year }} {{ config.config().platformName }} · Hecho en Colombia</span>
+  <a href="https://github.com/DevMGcode/HRevolution" target="_blank" rel="noopener">GitHub</a>
+</footer>

@@ -1,0 +1,98 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Directorio</span>
+      <h1>{{ terms().employees }}</h1>
+      <p>{{ store.employees.count() }} personas hacen parte de {{ tenant.current()?.name }}.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn primary" (click)="openNew()"><hr-icon name="user-plus" [size]="16" /> Agregar</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label class="search">
+      <hr-icon name="search" [size]="16" />
+      <input
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        placeholder="Buscar por nombre, cargo, habilidad o ciudad…"
+        aria-label="Buscar personas"
+      />
+    </label>
+    <div class="view-toggle" role="group" aria-label="Vista">
+      <button type="button" [class.on]="view() === 'grid'" (click)="view.set('grid')" aria-label="Tarjetas"><hr-icon name="grid" [size]="16" /></button>
+      <button type="button" [class.on]="view() === 'list'" (click)="view.set('list')" aria-label="Lista"><hr-icon name="list" [size]="16" /></button>
+    </div>
+  </div>
+
+  <div class="chips">
+    <button type="button" class="chip" [class.active]="!department()" (click)="department.set(null)">Todas</button>
+    @for (d of departments(); track d) {
+      <button type="button" class="chip" [class.active]="department() === d" (click)="department.set(d)">{{ d }}</button>
+    }
+  </div>
+
+  @if (filtered().length === 0) {
+    @if (store.employees.count() === 0) {
+      <hr-empty icon="users" [title]="'Aún no hay ' + terms().employees.toLowerCase()" message="Agrega a la primera persona del equipo para empezar a construir tu directorio.">
+        <button type="button" class="btn primary" (click)="openNew()"><hr-icon name="user-plus" [size]="16" /> Agregar persona</button>
+      </hr-empty>
+    } @else {
+      <hr-empty icon="search" title="Sin coincidencias" message="Prueba con otro nombre, cargo o quita los filtros." />
+    }
+  } @else if (view() === 'grid') {
+    <div class="grid">
+      @for (e of filtered(); track e.id) {
+        <a class="person" [routerLink]="[e.id]">
+          <div class="cover"></div>
+          <hr-avatar [name]="fullName(e)" [src]="e.photoUrl" [size]="64" />
+          <strong>{{ fullName(e) }}</strong>
+          <span class="role">{{ e.role }}</span>
+          <span class="badge" [class]="'badge ' + status[e.status].tone">{{ status[e.status].label }}</span>
+          <div class="meta">
+            <span><hr-icon name="layers" [size]="14" /> {{ e.department }}</span>
+            <span><hr-icon name="pin" [size]="14" /> {{ e.location }}</span>
+          </div>
+          <div class="skills">
+            @for (s of e.skills.slice(0, 3); track s) {
+              <span>{{ s }}</span>
+            }
+          </div>
+        </a>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>{{ terms().department }}</th>
+            <th>{{ terms().manager }}</th>
+            <th>Ingreso</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of filtered(); track e.id) {
+            <tr>
+              <td>
+                <a class="cell-person" [routerLink]="[e.id]">
+                  <hr-avatar [name]="fullName(e)" [src]="e.photoUrl" [size]="34" />
+                  <span><strong>{{ fullName(e) }}</strong><small>{{ e.role }}</small></span>
+                </a>
+              </td>
+              <td>{{ e.department }}</td>
+              <td>{{ managerName(e) }}</td>
+              <td>{{ e.startDate | shortDate }}</td>
+              <td><span [class]="'badge ' + status[e.status].tone">{{ status[e.status].label }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<hr-person-form (saved)="create($event)" />
