@@ -242,7 +242,8 @@ h1 {
 }
 
 :host-context([data-theme='dark']) .skill {
-  color: var(--brand-100);
+  /* En oscuro --brand-100 es un tono oscuro: el texto necesita uno claro. */
+  color: oklch(from var(--brand) 0.9 calc(c * 0.45) h);
 }
 
 .inline-add {
