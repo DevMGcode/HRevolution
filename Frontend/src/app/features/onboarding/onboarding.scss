@@ -150,7 +150,15 @@ legend {
 }
 
 .emoji {
-  font-size: 22px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--c);
+  background: color-mix(in oklch, var(--c) 14%, transparent);
+  border: 1px solid color-mix(in oklch, var(--c) 30%, transparent);
+  --icon-tint: 0.35;
 }
 
 .chips {
@@ -565,4 +573,20 @@ mat-slider {
 .module mat-slide-toggle {
   margin-left: auto;
   flex-shrink: 0;
+}
+
+.clean-start {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--brand) 10%, transparent);
+  border: 1px solid color-mix(in oklch, var(--brand) 30%, transparent);
+
+  hr-icon {
+    color: var(--brand);
+    margin-top: 2px;
+  }
 }

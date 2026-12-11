@@ -417,7 +417,27 @@ nav {
   align-items: center;
   gap: 10px;
   padding: 4px 10px 4px 4px;
+  border: 0;
   border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: color-mix(in oklch, currentColor 8%, transparent);
+  }
+}
+
+.me-caret {
+  opacity: 0.6;
+}
+
+.mat-mdc-menu-item hr-icon {
+  margin-right: 10px;
 }
 
 .me-text {
@@ -618,4 +638,25 @@ main {
 .new-pill {
   background: linear-gradient(90deg, #f472b6, #f59e0b) !important;
   color: #fff !important;
+}
+
+/* Íconos dúo-tono (Phosphor): el tinte se intensifica y toma el color de
+   marca al pasar el mouse o en la sección activa. */
+.nav-item:hover hr-icon,
+.bottom-nav a:hover hr-icon {
+  --icon-tint: 0.4;
+}
+
+.nav-item.active hr-icon,
+.bottom-nav a.active hr-icon {
+  --icon-tint: 0.55;
+  --icon-tint-color: var(--brand);
+}
+
+.switcher-item.demo {
+  opacity: 0.85;
+}
+
+.switcher-item.danger {
+  color: oklch(0.62 0.2 25);
 }

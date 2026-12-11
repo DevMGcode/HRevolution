@@ -12,22 +12,54 @@
       <hr-brand-mark [name]="org().name" [logo]="org().branding.logoUrl" [size]="38" />
       <span class="org-text">
         <strong>{{ org().name }}</strong>
-        <small>{{ tenant.tenants().length > 1 ? tenant.tenants().length + ' espacios' : 'Espacio de trabajo' }}</small>
+        <small>{{ org().demo ? 'Espacio de prueba' : tenant.ownTenants().length > 1 ? tenant.ownTenants().length + ' espacios' : 'Espacio de trabajo' }}</small>
       </span>
       <hr-icon name="chevron-down" [size]="16" class="org-caret" />
     </button>
 
     @if (switcherOpen()) {
       <div class="switcher" role="menu">
-        <p class="switcher-title">Tus espacios</p>
-        @for (t of tenant.tenants(); track t.id) {
-          <button type="button" role="menuitem" class="switcher-item" (click)="switchOrg(t.id)">
-            <span class="dot" [style.background]="t.branding.primary"></span>
-            <span>{{ t.name }}</span>
-            @if (t.id === org().id) {
-              <hr-icon name="check" [size]="16" />
-            }
+        @if (org().demo) {
+          <!-- Modo prueba: solo la demo; tus espacios reales quedan fuera de vista. -->
+          <p class="switcher-title">Espacio de prueba</p>
+          @for (t of tenant.demoTenants(); track t.id) {
+            <button type="button" role="menuitem" class="switcher-item demo" (click)="switchOrg(t.id)">
+              <span class="dot" [style.background]="t.branding.primary"></span>
+              <span>{{ t.name }}</span>
+              @if (t.id === org().id) {
+                <hr-icon name="check" [size]="16" />
+              }
+            </button>
+          }
+          @if (tenant.ownTenants().length) {
+            <button type="button" role="menuitem" class="switcher-item" (click)="switchOrg(tenant.ownTenants()[0].id)">
+              <hr-icon name="arrow-right" [size]="16" />
+              <span>Salir de la prueba</span>
+            </button>
+          }
+          <button type="button" role="menuitem" class="switcher-item danger" (click)="clearDemos()">
+            <hr-icon name="trash" [size]="16" />
+            <span>Borrar espacio de prueba</span>
           </button>
+        } @else {
+        @if (tenant.ownTenants().length) {
+          <p class="switcher-title">Tus espacios</p>
+          @for (t of tenant.ownTenants(); track t.id) {
+            <button type="button" role="menuitem" class="switcher-item" (click)="switchOrg(t.id)">
+              <span class="dot" [style.background]="t.branding.primary"></span>
+              <span>{{ t.name }}</span>
+              @if (t.id === org().id) {
+                <hr-icon name="check" [size]="16" />
+              }
+            </button>
+          }
+        }
+        @if (tenant.demoTenants().length) {
+          <button type="button" role="menuitem" class="switcher-item demo" (click)="switchOrg(tenant.demoTenants()[0].id)">
+            <hr-icon name="sparkles" [size]="16" />
+            <span>Ver la demo con datos de ejemplo</span>
+          </button>
+        }
         }
         <hr />
         <a role="menuitem" class="switcher-item" routerLink="/crear">
@@ -50,22 +82,22 @@
 
   <nav>
     <a class="nav-item" routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" matTooltip="Inicio" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
-      <hr-icon name="home" />
+      <hr-icon weight="duotone" name="home" />
       <span class="nav-label">Inicio</span>
     </a>
 
     <p class="nav-section nav-label">Experiencias</p>
     <a class="nav-item" routerLink="/app/tu-ano" matTooltip="Tu año" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
-      <hr-icon name="sparkles" />
+      <hr-icon weight="duotone" name="sparkles" />
       <span class="nav-label">Tu año</span>
       <span class="soon new-pill nav-label">Nuevo</span>
     </a>
     <a class="nav-item" routerLink="/app/logros" routerLinkActive="active" matTooltip="Logros" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
-      <hr-icon name="star" />
+      <hr-icon weight="duotone" name="trophy" />
       <span class="nav-label">Logros</span>
     </a>
     <a class="nav-item" routerLink="/app/oficina" routerLinkActive="active" matTooltip="La oficina" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
-      <hr-icon name="building" />
+      <hr-icon weight="duotone" name="building" />
       <span class="nav-label">La oficina</span>
     </a>
     <p class="nav-section nav-label">Módulos</p>
@@ -78,7 +110,7 @@
         matTooltipPosition="right"
         [matTooltipDisabled]="!collapsed()"
       >
-        <hr-icon [name]="m.icon" />
+        <hr-icon weight="duotone" [name]="m.icon" />
         <span class="nav-label">{{ labelFor(m.id, m.name) }}</span>
         @if (m.id === 'timeoff' && pendingLeaves() > 0) {
           <span class="count" [attr.aria-label]="pendingLeaves() + ' pendientes'">{{ pendingLeaves() }}</span>
@@ -92,11 +124,11 @@
 
   <div class="sidebar-foot">
     <a class="nav-item" routerLink="/app/configuracion" routerLinkActive="active" matTooltip="Configuración" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
-      <hr-icon name="settings" />
+      <hr-icon weight="duotone" name="settings" />
       <span class="nav-label">Configuración</span>
     </a>
     <button type="button" class="nav-item" (click)="tenant.cycleTheme()" [matTooltip]="themeLabel()" matTooltipPosition="right" [matTooltipDisabled]="!collapsed()">
-      <hr-icon [name]="themeIcon()" />
+      <hr-icon weight="duotone" [name]="themeIcon()" />
       <span class="nav-label">{{ themeLabel() }}</span>
     </button>
     <button type="button" class="nav-item collapse-btn" (click)="toggleSidebar()" [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [matTooltip]="collapsed() ? 'Expandir menú' : 'Contraer menú'" matTooltipPosition="right">
@@ -122,15 +154,27 @@
     </button>
     <div class="top-actions">
       <button type="button" class="btn ghost icon" (click)="tenant.cycleTheme()" [attr.aria-label]="themeLabel()">
-        <hr-icon [name]="themeIcon()" />
+        <hr-icon weight="duotone" [name]="themeIcon()" />
       </button>
-      <div class="me">
+      <button type="button" class="me" [matMenuTriggerFor]="account" aria-label="Menú de la cuenta">
         <hr-avatar [name]="meName()" [src]="store.me()?.photoUrl" [size]="34" />
         <span class="me-text">
           <strong>{{ meName() }}</strong>
-          <small>Administrador</small>
+          <small>{{ meDetail() }}</small>
         </span>
-      </div>
+        <hr-icon name="chevron-down" [size]="14" class="me-caret" />
+      </button>
+      <mat-menu #account="matMenu" xPosition="before">
+        @if (store.me(); as me) {
+          <a mat-menu-item [routerLink]="['/app/personas', me.id]"><hr-icon name="users" [size]="18" /> Mi perfil</a>
+        }
+        <a mat-menu-item routerLink="/app/configuracion"><hr-icon name="settings" [size]="18" /> Configuración</a>
+        @if (auth.isLoggedIn()) {
+          <button type="button" mat-menu-item (click)="logout()"><hr-icon name="logout" [size]="18" /> Cerrar sesión</button>
+        } @else {
+          <a mat-menu-item routerLink="/session"><hr-icon name="logout" [size]="18" /> Iniciar sesión</a>
+        }
+      </mat-menu>
     </div>
   </header>
 
@@ -142,11 +186,11 @@
 <!-- Navegación inferior para celulares: los accesos más usados al alcance del pulgar. -->
 <nav class="bottom-nav glass" aria-label="Navegación rápida">
   <a routerLink="/app" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" matRipple>
-    <hr-icon name="home" [size]="22" /><span>Inicio</span>
+    <hr-icon weight="duotone" name="home" [size]="22" /><span>Inicio</span>
   </a>
   @for (m of quickModules(); track m.id) {
     <a [routerLink]="m.route" routerLinkActive="active" matRipple>
-      <hr-icon [name]="m.icon" [size]="22" />
+      <hr-icon weight="duotone" [name]="m.icon" [size]="22" />
       <span>{{ labelFor(m.id, m.name) }}</span>
       @if (m.id === 'timeoff' && pendingLeaves() > 0) {
         <b class="dot" [attr.aria-label]="pendingLeaves() + ' pendientes'">{{ pendingLeaves() }}</b>
@@ -154,7 +198,7 @@
     </a>
   }
   <button type="button" (click)="mobileOpen.set(true)" matRipple aria-label="Más módulos">
-    <hr-icon name="grid" [size]="22" /><span>Más</span>
+    <hr-icon weight="duotone" name="grid" [size]="22" /><span>Más</span>
   </button>
 </nav>
 

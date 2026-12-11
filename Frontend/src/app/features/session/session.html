@@ -1,33 +1,84 @@
+<div class="grain" aria-hidden="true"></div>
+
 <div class="container">
+  <!-- ======================================================== ARTE -->
   <aside class="visual">
-    <img src="img/developer.webp" alt="" />
-    <div class="visual-copy">
-      <a routerLink="/" class="logo"><span class="logo-mark">H</span> {{ config.config().platformName }}</a>
-      <blockquote>
-        “Las empresas que cuidan a su gente no necesitan convencer a nadie de quedarse.”
-      </blockquote>
-      <ul>
-        <li><hr-icon name="check" [size]="16" /> Tu marca y tu vocabulario</li>
-        <li><hr-icon name="check" [size]="16" /> Solo los módulos que necesitas</li>
-        <li><hr-icon name="check" [size]="16" /> Varias empresas, una sola cuenta</li>
-      </ul>
+    <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <a routerLink="/" class="logo"><span class="logo-mark">H</span> {{ config.config().platformName }}</a>
+
+    <!-- Sello que gira -->
+    <div class="seal" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <defs><path id="seal-path" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" /></defs>
+        <text><textPath href="#seal-path" textLength="486" lengthAdjust="spacing">GESTIÓN HUMANA ✦ HECHO EN COLOMBIA ✦</textPath></text>
+      </svg>
+      <span class="seal-core"><hr-icon weight="duotone" name="heart" [size]="30" /></span>
+    </div>
+
+    <!-- Póster tipográfico: la foto original del equipo vive dentro de las letras -->
+    <h2 class="poster" aria-label="Tu gente primero">
+      <span class="w outline" aria-hidden="true">TU</span>
+      <span class="w photo-text" aria-hidden="true">GENTE</span>
+      <span class="w solid" aria-hidden="true">PRIMERO<i class="dot"></i></span>
+    </h2>
+
+    <!-- Feed vivo de momentos del equipo -->
+    <div class="feed" aria-hidden="true">
+      <div class="feed-col">
+          <div class="feed-track">
+            @for (round of [1, 2]; track round) {
+              @for (m of moments; track m.text) {
+                <div class="moment" [style.--c]="m.color">
+                  <i class="m-ico"><hr-icon weight="duotone" [name]="m.icon" [size]="16" /></i>
+                  <span><b>{{ m.who }}</b>{{ m.text }}</span>
+                </div>
+              }
+            }
+          </div>
+      </div>
+    </div>
+
+    <div class="quote">
+      <div class="quote-stack">
+        @for (q of quotes; track q; let i = $index) {
+          <p [class.on]="quote() === i" [attr.aria-hidden]="quote() !== i">“{{ q }}”</p>
+        }
+      </div>
+      <div class="dots" aria-hidden="true">
+        @for (q of quotes; track q; let i = $index) {
+          <i [class.on]="quote() === i"></i>
+        }
+      </div>
     </div>
   </aside>
 
+  <!-- ======================================================== FORMULARIO -->
   <section class="panel">
-    <form class="login-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="tabs" role="tablist">
+    <a routerLink="/" class="back"><hr-icon name="arrow-left" [size]="16" /> Volver al inicio</a>
+
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="tabs" role="tablist" [class.right]="mode() === 'register'">
+        <span class="thumb" aria-hidden="true"></span>
         <button type="button" role="tab" [attr.aria-selected]="mode() === 'login'" [class.on]="mode() === 'login'" (click)="setMode('login')">Iniciar sesión</button>
         <button type="button" role="tab" [attr.aria-selected]="mode() === 'register'" [class.on]="mode() === 'register'" (click)="setMode('register')">Crear cuenta</button>
       </div>
 
-      <h1>{{ mode() === 'login' ? '¡Hola de nuevo!' : 'Únete a la revolución' }}</h1>
-      <p class="muted">{{ mode() === 'login' ? 'Ingresa para continuar con tu equipo.' : 'Crea tu cuenta y configura tu empresa en minutos.' }}</p>
+      @if (mode() === 'login') {
+        <h1 class="title"><span class="l1">¡Hola de</span> <span class="ink">nuevo!</span></h1>
+        <p class="muted">Ingresa para continuar con tu equipo.</p>
+      } @else {
+        <h1 class="title"><span class="l1">Únete a la</span> <span class="ink">revolución</span></h1>
+        <p class="muted">Crea tu cuenta y configura tu empresa en minutos.</p>
+      }
 
       @if (mode() === 'register') {
         <label class="field">
-          <span>Nombre</span>
-          <input class="input" formControlName="name" placeholder="Nombre" autocomplete="name" />
+          <span class="lbl">Nombre</span>
+          <span class="control">
+            <hr-icon name="user" [size]="18" />
+            <input formControlName="name" placeholder="¿Cómo te llamas?" autocomplete="name" />
+          </span>
           @if (form.controls.name.touched && form.controls.name.invalid) {
             <small class="err">Escribe tu nombre.</small>
           }
@@ -35,46 +86,65 @@
       }
 
       <label class="field">
-        <span>Correo electrónico</span>
-        <input class="input" type="email" formControlName="email" placeholder="Correo electrónico" autocomplete="email" />
+        <span class="lbl">Correo electrónico</span>
+        <span class="control">
+          <hr-icon name="mail" [size]="18" />
+          <input type="email" formControlName="email" placeholder="tu@empresa.com" autocomplete="email" />
+        </span>
         @if (form.controls.email.touched && form.controls.email.invalid) {
           <small class="err">Escribe un correo válido.</small>
         }
       </label>
 
       <label class="field">
-        <span>Contraseña</span>
-        <span class="pwd">
+        <span class="lbl">Contraseña</span>
+        <span class="control">
+          <hr-icon name="lock" [size]="18" />
           <input
-            class="input"
             [type]="showPassword() ? 'text' : 'password'"
             formControlName="password"
-            placeholder="Contraseña"
+            placeholder="Mínimo 8 caracteres"
             [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
           />
-          <button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+          <button type="button" class="eye" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
             <hr-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
           </button>
         </span>
+        @if (mode() === 'register' && password()) {
+          <span class="strength" [attr.data-level]="strength().level" aria-live="polite">
+            <span class="bars"><i></i><i></i><i></i><i></i></span>
+            <small>{{ strength().label }}</small>
+          </span>
+        }
         @if (form.controls.password.touched && form.controls.password.invalid) {
           <small class="err">Mínimo 8 caracteres.</small>
         }
       </label>
 
       @if (error()) {
-        <p class="alert" role="alert">{{ error() }}</p>
+        <p class="alert" role="alert"><hr-icon name="alert" [size]="16" /> {{ error() }}</p>
       }
 
       <button type="submit" class="submit" [disabled]="loading()">
         @if (loading()) {
           <span class="spinner" aria-hidden="true"></span> Un momento…
         } @else {
-          {{ mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}
+          {{ mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }} <hr-icon name="arrow-right" [size]="18" />
         }
       </button>
 
+      <p class="switch">
+        @if (mode() === 'login') {
+          ¿Primera vez aquí? <button type="button" (click)="setMode('register')">Crea tu cuenta gratis</button>
+        } @else {
+          ¿Ya tienes cuenta? <button type="button" (click)="setMode('login')">Inicia sesión</button>
+        }
+      </p>
+
       @if (!remote()) {
         <p class="note"><hr-icon name="shield" [size]="14" /><span>Modo local: tus datos se guardan solo en este navegador. Conecta el API de Django en <code>app-config.json</code> para usar cuentas reales.</span></p>
+      } @else {
+        <p class="note"><hr-icon name="shield" [size]="14" /><span>Conexión cifrada. Tus datos viven en el espacio aislado de tu empresa.</span></p>
       }
     </form>
   </section>

@@ -70,6 +70,10 @@ export interface TenantConfig {
   createdAt: string;
   /** Versión del esquema con que se guardó (ver TENANT_SCHEMA_VERSION). */
   schemaVersion?: number;
+  /** Espacio de prueba con datos de ejemplo: nunca se mezcla con la cuenta real. */
+  demo?: boolean;
+  /** Correo de la cuenta dueña del espacio: cada cuenta ve solo los suyos. */
+  owner?: string;
 }
 
 export interface UserPreferences {

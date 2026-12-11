@@ -1,3 +1,5 @@
+import { AuthService } from '../core/auth/auth.service';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -14,7 +16,7 @@ import { CommandPalette } from './command-palette';
 
 @Component({
   selector: 'hr-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatTooltipModule, MatRippleModule, Icon, Avatar, BrandMark, CommandPalette],
+  imports: [MatMenuModule, RouterOutlet, RouterLink, RouterLinkActive, MatTooltipModule, MatRippleModule, Icon, Avatar, BrandMark, CommandPalette],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
@@ -28,6 +30,7 @@ export class Shell {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
 
   protected readonly paletteOpen = signal(false);
   protected readonly switcherOpen = signal(false);
@@ -36,7 +39,12 @@ export class Shell {
   protected readonly org = computed(() => this.tenant.current()!);
   protected readonly meName = computed(() => {
     const me = this.store.me();
-    return me ? fullName(me) : 'Administrador';
+    return me ? fullName(me) : (this.auth.user()?.name ?? 'Administrador');
+  });
+  /** En un espacio demo se muestra la persona de ejemplo, no la cuenta. */
+  protected readonly meDetail = computed(() => {
+    if (this.org().demo) return 'Espacio de prueba';
+    return this.auth.user()?.email ?? 'Administrador';
   });
   protected readonly isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -57,6 +65,11 @@ export class Shell {
     () => ({ light: 'Tema claro', dark: 'Tema oscuro', system: 'Tema del sistema' })[this.tenant.prefs().theme],
   );
 
+  protected logout(): void {
+    this.auth.logout();
+    void this.router.navigateByUrl('/session');
+  }
+
   constructor() {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
       this.mobileOpen.set(false);
@@ -73,6 +86,14 @@ export class Shell {
 
   protected toggleSidebar(): void {
     this.tenant.setPrefs({ sidebarCollapsed: !this.collapsed() });
+  }
+
+  protected clearDemos(): void {
+    const n = this.tenant.demoTenants().length;
+    if (!confirm(`Se borrarán ${n} ${n === 1 ? 'espacio' : 'espacios'} de prueba con sus datos de ejemplo. Tus espacios reales no se tocan.`)) return;
+    this.tenant.removeDemos();
+    this.switcherOpen.set(false);
+    void this.router.navigateByUrl(this.tenant.current() ? '/app' : '/');
   }
 
   protected switchOrg(id: string): void {

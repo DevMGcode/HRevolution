@@ -30,6 +30,17 @@ def _sesion(user) -> dict:
     }
 
 
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def salud(request):
+    """Revisión de salud para el hosting: confirma que el API y la base responden."""
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1")
+    return Response({"status": "ok"})
+
+
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 @throttle_classes([AuthThrottle])

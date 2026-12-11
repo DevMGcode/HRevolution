@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">Directorio</span>
       <h1>{{ terms().employees }}</h1>
-      <p>{{ store.employees.count() }} personas hacen parte de {{ tenant.current()?.name }}.</p>
+      <p>{{ store.employees.count() }} {{ store.employees.count() === 1 ? 'persona hace' : 'personas hacen' }} parte de {{ tenant.current()?.name }}.</p>
     </div>
     <div class="page-actions">
       <button type="button" class="btn primary" (click)="openNew()"><hr-icon name="user-plus" [size]="16" /> Agregar</button>

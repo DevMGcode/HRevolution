@@ -53,7 +53,7 @@
                   [attr.aria-pressed]="industry() === p.id"
                   (click)="selectIndustry(p.id)"
                 >
-                  <span class="emoji">{{ p.emoji }}</span>
+                  <span class="emoji" [style.--c]="p.primary"><hr-icon weight="duotone" [name]="p.icon" [size]="22" /></span>
                   <span>{{ p.name }}</span>
                 </button>
               }
@@ -149,7 +149,7 @@
             <div class="module-grid">
               @for (m of catalog; track m.id) {
                 <div class="module" matRipple [class.on]="modules().includes(m.id)" (click)="toggleModule(m.id)">
-                  <span class="module-icon"><hr-icon [name]="m.icon" /></span>
+                  <span class="module-icon"><hr-icon weight="duotone" [name]="m.icon" /></span>
                   <span class="module-text">
                     <strong>{{ m.id === 'people' ? employeesLabel() : m.name }}</strong>
                     <small>{{ m.description }}</small>
@@ -173,6 +173,12 @@
             <p class="muted">Tu espacio tendrá {{ modules().length }} módulos activos y hablará de “{{ employeesLabel() }}”.</p>
           </div>
 
+          @if (auth.isLoggedIn()) {
+            <p class="clean-start">
+              <hr-icon name="check" [size]="18" />
+              <span>Tu espacio empezará limpio, listo para tu información real. Entrarás como <strong>{{ auth.user()?.name }}</strong>.</span>
+            </p>
+          } @else {
           <fieldset>
             <legend>¿Cómo quieres empezar?</legend>
             <div class="start-grid">
@@ -188,6 +194,7 @@
               </button>
             </div>
           </fieldset>
+          }
         }
       }
 
@@ -223,7 +230,7 @@
         }
       </div>
       <div class="device-main">
-        <small class="muted">{{ preset().emoji }} {{ preset().name }} · {{ size() }} personas</small>
+        <small class="muted">{{ preset().name }} · {{ size() }} personas</small>
         <h3>¡Hola, equipo de {{ displayName() }}!</h3>
         <div class="device-cards">
           <div class="d-card brand">

@@ -99,6 +99,37 @@ python manage.py runserver        # http://localhost:8000
 python manage.py test             # pruebas del API
 ```
 
+#### Base de datos en la nube (Neon)
+
+En desarrollo el backend usa SQLite. Para producción se recomienda PostgreSQL en [Neon](https://neon.tech): no hay clusters que administrar y la base se enciende sola cuando llega una petición.
+
+1. Crea un proyecto en Neon y una base llamada `hrevolution`.
+2. En **Connection string** elige **Pooled connection** y copia la dirección.
+3. Pégala en `Backend/.env` como `DATABASE_URL=...` (ese archivo nunca se sube a Git).
+4. Crea las tablas: `python manage.py migrate`.
+
+La conexión a la nube siempre va cifrada (TLS). Para producción define además `DJANGO_DEBUG=false`, una `DJANGO_SECRET_KEY` larga y aleatoria, `DJANGO_ALLOWED_HOSTS` con el dominio del API y `CORS_ALLOWED_ORIGINS` con el dominio del frontend; el backend activa HTTPS obligatorio, HSTS y cookies seguras, y se niega a arrancar con una clave débil.
+
+#### Publicar el API en Render
+
+El repositorio incluye `render.yaml`, así que Render configura el servicio solo:
+
+1. En Render: **New > Blueprint** y conecta el repositorio `DevMGcode/HRevolution`.
+2. Render pedirá dos valores: `DATABASE_URL` (la dirección *pooled* de Neon) y `CORS_ALLOWED_ORIGINS` (la URL del frontend publicado).
+3. Al terminar, el API queda en `https://hrevolution-api.onrender.com/api/` y la revisión de salud en `/api/health/`.
+
+La clave secreta la genera Render, las migraciones corren en cada despliegue (`Backend/build.sh`) y el servidor es Gunicorn con WhiteNoise para los estáticos del admin.
+
+#### Publicar el frontend en Netlify
+
+El repositorio incluye `netlify.toml` (carpeta `Frontend`, Node 24, rutas de Angular y cabeceras de seguridad):
+
+1. En Netlify: **Add new site > Import an existing project** y elige `DevMGcode/HRevolution`.
+2. En **Environment variables** agrega `API_URL` con la dirección del API en Render, por ejemplo `https://hrevolution-api.onrender.com/api`.
+3. Publica. Después, en Render, pon la URL de Netlify en `CORS_ALLOWED_ORIGINS` para que el navegador pueda hablar con el API.
+
+Sin `API_URL`, el sitio funciona en modo local (los datos se guardan en el navegador).
+
 ### Endpoints principales
 
 | Recurso | Ruta |
@@ -118,6 +149,7 @@ Todas las rutas, salvo registro e inicio de sesión, requieren `Authorization: T
 ## Tecnologías
 - **Frontend**: Angular - Angular Material
 - **Backend**: Django - Python
+- **Base de datos**: PostgreSQL en Neon (SQLite en desarrollo)
 
 ## Colaboración
 ### Equipo de Desarrollo

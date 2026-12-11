@@ -34,7 +34,7 @@ export class Onboarding {
   private readonly store = inject(HrStore);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly presets = INDUSTRY_PRESETS;
   protected readonly catalog = MODULE_CATALOG;
@@ -53,7 +53,8 @@ export class Onboarding {
   protected readonly logo = signal<string | undefined>(undefined);
   protected readonly modules = signal<ModuleId[]>([...INDUSTRY_PRESETS[0].modules]);
   protected readonly employeesLabel = signal(INDUSTRY_PRESETS[0].terminology.employees);
-  protected readonly withDemo = signal(true);
+  // Con una cuenta real se empieza limpio; la demo es para quien solo explora.
+  protected readonly withDemo = signal(!this.auth.isLoggedIn());
 
   protected readonly preset = computed(() => presetById(this.industry()));
   protected readonly displayName = computed(() => this.name().trim() || 'Tu empresa');
@@ -107,26 +108,34 @@ export class Onboarding {
       return;
     }
     this.busy.set(true);
-    const org = this.tenant.create({
-      name: this.name(),
-      industry: this.industry(),
-      size: this.size(),
-      primary: this.primary(),
-      accent: this.accent(),
-      logoUrl: this.logo(),
-      modules: this.modules(),
-      employeesLabel: this.employeesLabel(),
-    });
-    this.tenant.update({ branding: { ...org.branding, radius: this.radius() } });
-    // Primero se registra la organización en el servidor: los datos de
-    // ejemplo solo pueden subirse cuando la organización ya existe allí.
+    // El espacio se activa solo cuando ya existe en el servidor: así ninguna
+    // petición sale con una organización que el API todavía no conoce.
+    const created = this.tenant.create(
+      {
+        name: this.name(),
+        industry: this.industry(),
+        size: this.size(),
+        primary: this.primary(),
+        accent: this.accent(),
+        logoUrl: this.logo(),
+        modules: this.modules(),
+        employeesLabel: this.employeesLabel(),
+      },
+      false,
+    );
+    this.tenant.pendingPublish.set(created.id);
+    const org = { ...created, branding: { ...created.branding, radius: this.radius() } };
+    this.tenant.tenants.update((list) => list.map((t) => (t.id === org.id ? org : t)));
     let published = true;
     try {
-      await this.auth.publishOrganization(this.tenant.current()!);
+      await this.auth.publishOrganization(org);
     } catch {
       published = false;
     }
+    this.tenant.pendingPublish.set(null);
+    this.tenant.switchTo(org.id);
     if (this.withDemo()) this.store.seedDemo();
+    else this.store.linkAccount();
     this.busy.set(false);
     this.toast.show(
       published

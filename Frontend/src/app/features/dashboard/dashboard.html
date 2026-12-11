@@ -45,7 +45,7 @@
   <section class="stats">
     @for (s of stats(); track s.label; let i = $index) {
       <a class="stat reveal spotlight-border" hrSpotlight [style.--i]="i" [class.hero]="i === 0" [routerLink]="s.link">
-        <span class="stat-icon"><hr-icon [name]="s.icon" /></span>
+        <span class="stat-icon"><hr-icon weight="duotone" [name]="s.icon" [size]="24" /></span>
         <span class="stat-value" [hrCountUp]="s.value"></span>
         <span class="stat-label">{{ s.label }}</span>
         <small>{{ s.hint }}</small>

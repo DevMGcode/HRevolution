@@ -66,24 +66,27 @@ export class AuthService {
   }
 
   logout(): void {
+    // Con API, los datos reales viven en el servidor: no se dejan en este
+    // navegador para la siguiente persona que lo use.
+    if (this.remote()) this.tenant.forgetOwnSpaces();
     storage.remove(TOKEN_KEY);
     storage.remove(USER_KEY);
     this.user.set(null);
+    this.tenant.setAccount(null);
   }
 
   private applySession(res: AuthResponse): void {
     storage.set(TOKEN_KEY, res.token);
     this.setUser(res.user);
-    for (const org of res.organizations ?? []) {
-      if (!this.tenant.tenants().some((t) => t.slug === org.slug)) {
-        this.tenant.tenants.update((list) => [...list, org]);
-      }
-    }
-    if (res.organizations?.length) this.tenant.switchTo(res.organizations[0].id);
+    this.tenant.syncOwnFromServer(res.organizations ?? []);
+    const first = res.organizations?.[0];
+    const local = first && this.tenant.tenants().find((t) => t.slug === first.slug);
+    if (local) this.tenant.switchTo(local.id);
   }
 
   private setUser(user: SessionUser): void {
     storage.set(USER_KEY, user);
     this.user.set(user);
+    this.tenant.setAccount(user.email);
   }
 }

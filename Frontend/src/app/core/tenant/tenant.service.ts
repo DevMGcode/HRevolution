@@ -8,6 +8,7 @@ import { IndustryId, ModuleId, TenantConfig, UserPreferences } from './tenant.mo
 const TENANTS_KEY = 'hrv.tenants';
 const ACTIVE_KEY = 'hrv.activeTenant';
 const PREFS_KEY = 'hrv.prefs';
+const USER_KEY = 'hrv.user';
 
 /** Versión del esquema de configuración. Súbela cuando haya que migrar espacios existentes. */
 export const TENANT_SCHEMA_VERSION = 2;
@@ -27,6 +28,17 @@ export function migrateTenant(t: TenantConfig): TenantConfig {
   };
 }
 
+/**
+ * Los espacios de prueba creados antes de existir la marca "demo" se
+ * reconocen por los correos de ejemplo (nombre@<slug>.co) en su directorio.
+ */
+function markLegacyDemo(t: TenantConfig): TenantConfig {
+  if (t.demo !== undefined) return t;
+  const people = storage.get<{ email?: string }[]>(`hrv.data.${t.id}.employees`, []);
+  const sample = people.filter((p) => p.email?.endsWith(`@${t.slug}.co`)).length;
+  return { ...t, demo: sample >= 5 };
+}
+
 export interface NewTenantInput {
   name: string;
   industry: IndustryId;
@@ -37,6 +49,8 @@ export interface NewTenantInput {
   logoUrl?: string;
   modules?: ModuleId[];
   employeesLabel?: string;
+  /** Espacio de prueba: se marca desde el inicio para que nunca se sincronice. */
+  demo?: boolean;
 }
 
 /**
@@ -48,14 +62,28 @@ export interface NewTenantInput {
 export class TenantService {
   private readonly document = inject(DOCUMENT);
 
-  readonly tenants = signal<TenantConfig[]>(storage.get<TenantConfig[]>(TENANTS_KEY, []).map(migrateTenant));
+  readonly tenants = signal<TenantConfig[]>(storage.get<TenantConfig[]>(TENANTS_KEY, []).map(migrateTenant).map(markLegacyDemo));
+  /** Cuenta con sesión iniciada (correo en minúsculas) o null si no hay sesión. */
+  readonly account = signal<string | null>(storage.get<{ email?: string } | null>(USER_KEY, null)?.email?.trim().toLowerCase() ?? null);
+  /**
+   * Espacios reales de la cuenta actual (sin los de prueba). Otra cuenta que
+   * use el mismo navegador no ve ni toca estos espacios.
+   */
+  readonly ownTenants = computed(() => {
+    const acc = this.account();
+    return this.tenants().filter((t) => !t.demo && (acc ? t.owner === acc : !t.owner));
+  });
+  /** Espacios de prueba con datos de ejemplo. */
+  readonly demoTenants = computed(() => this.tenants().filter((t) => t.demo));
+  /** Espacio recién creado que aún no existe en el servidor: no se sincroniza todavía. */
+  readonly pendingPublish = signal<string | null>(null);
   readonly activeId = signal<string | null>(storage.get<string | null>(ACTIVE_KEY, null));
   readonly prefs = signal<UserPreferences>(
     storage.get<UserPreferences>(PREFS_KEY, { theme: 'system', density: 'comfortable', sidebarCollapsed: false }),
   );
 
   readonly current = computed<TenantConfig | null>(() => {
-    const list = this.tenants();
+    const list = [...this.ownTenants(), ...this.demoTenants()];
     return list.find((t) => t.id === this.activeId()) ?? list[0] ?? null;
   });
 
@@ -76,6 +104,8 @@ export class TenantService {
   });
 
   constructor() {
+    this.dedupeDemos();
+    this.claimLegacy();
     effect(() => storage.set(TENANTS_KEY, this.tenants()));
     effect(() => storage.set(ACTIVE_KEY, this.activeId()));
     effect(() => storage.set(PREFS_KEY, this.prefs()));
@@ -92,7 +122,7 @@ export class TenantService {
     return this.current()?.modules.includes(id) ?? false;
   }
 
-  create(input: NewTenantInput): TenantConfig {
+  create(input: NewTenantInput, activate = true): TenantConfig {
     const preset = presetById(input.industry);
     const terminology = { ...preset.terminology };
     if (input.employeesLabel?.trim()) {
@@ -126,10 +156,11 @@ export class TenantService {
       leavePolicies: DEFAULT_LEAVE_POLICIES.map((p) => ({ ...p })),
       createdAt: new Date().toISOString(),
       schemaVersion: TENANT_SCHEMA_VERSION,
+      ...(input.demo ? { demo: true } : this.account() ? { owner: this.account()! } : {}),
     };
 
     this.tenants.update((list) => [...list, tenant]);
-    this.activeId.set(tenant.id);
+    if (activate) this.activeId.set(tenant.id);
     return tenant;
   }
 
@@ -148,8 +179,86 @@ export class TenantService {
     this.update({ modules });
   }
 
+  /** La sesión cambió: se muestran solo los espacios de esa cuenta. */
+  setAccount(email: string | null): void {
+    this.account.set(email?.trim().toLowerCase() || null);
+    this.claimLegacy();
+  }
+
+  /**
+   * Espacios creados antes de que existiera el dueño: pasan a la cuenta que
+   * los creó, es decir, la primera persona con correo de su directorio. Si no
+   * tienen a nadie con correo, los toma la cuenta que inicia sesión.
+   */
+  private claimLegacy(): void {
+    const acc = this.account();
+    if (!acc) return;
+    const claim = this.tenants().filter((t) => {
+      if (t.demo || t.owner) return false;
+      const withEmail = storage.get<{ email?: string }[]>(`hrv.data.${t.id}.employees`, []).filter((e) => e.email);
+      return !withEmail.length || withEmail.at(-1)!.email!.toLowerCase() === acc;
+    });
+    if (claim.length) this.tenants.update((list) => list.map((t) => (claim.includes(t) ? { ...t, owner: acc } : t)));
+  }
+
   switchTo(id: string): void {
     this.activeId.set(id);
+  }
+
+  /**
+   * Tras iniciar sesión: abre un espacio real (nunca la demo), preferiblemente
+   * uno donde esa cuenta ya hace parte del directorio. Devuelve false si la
+   * persona aún no tiene espacios propios.
+   */
+  openAccountSpace(email: string): boolean {
+    const own = this.ownTenants();
+    if (!own.length) return false;
+    const mail = email.trim().toLowerCase();
+    const isMember = (t: TenantConfig) =>
+      storage.get<{ email?: string }[]>(`hrv.data.${t.id}.employees`, []).some((e) => e.email?.toLowerCase() === mail);
+    const current = this.current();
+    const target = current && !current.demo && isMember(current) ? current : (own.find(isMember) ?? own[0]);
+    this.switchTo(target.id);
+    return true;
+  }
+
+  /**
+   * Deja una sola demo por sector: las copias repetidas (de versiones
+   * anteriores, que creaban una nueva en cada clic) se eliminan con sus datos
+   * de ejemplo. Se conserva la que está abierta o, si no, la más reciente.
+   */
+  private dedupeDemos(): void {
+    const keep = new Map<string, TenantConfig>();
+    for (const t of this.demoTenants()) {
+      const prev = keep.get(t.industry);
+      if (!prev || t.id === this.activeId() || (prev.id !== this.activeId() && t.createdAt > prev.createdAt)) keep.set(t.industry, t);
+    }
+    const extra = this.demoTenants().filter((t) => keep.get(t.industry) !== t);
+    for (const t of extra) storage.keys(`hrv.data.${t.id}.`).forEach((k) => storage.remove(k));
+    if (extra.length) this.tenants.update((list) => list.filter((t) => !extra.includes(t)));
+  }
+
+  /**
+   * Con API: los espacios reales los dicta el servidor. Se quitan del
+   * navegador los que no pertenecen a la cuenta (p. ej. de otra persona que
+   * usó este equipo) y se agregan los que faltan. Las demos no se tocan.
+   */
+  syncOwnFromServer(orgs: TenantConfig[]): void {
+    const allowed = new Set(orgs.map((o) => o.slug));
+    for (const t of this.ownTenants().filter((t) => !allowed.has(t.slug))) this.remove(t.id);
+    const missing = orgs.filter((o) => !this.tenants().some((t) => t.slug === o.slug));
+    const owner = this.account() ?? undefined;
+    if (missing.length) this.tenants.update((list) => [...list, ...missing.map((o) => ({ ...o, demo: false, owner }))]);
+  }
+
+  /** Al cerrar sesión con API: el navegador olvida los espacios reales y sus datos. */
+  forgetOwnSpaces(): void {
+    for (const t of this.ownTenants()) this.remove(t.id);
+  }
+
+  /** Borra todos los espacios de prueba; si el activo era uno, pasa a un espacio real. */
+  removeDemos(): void {
+    for (const t of this.demoTenants()) this.remove(t.id);
   }
 
   remove(id: string): void {
