@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">Talento</span>
       <h1>Reclutamiento</h1>
-      <p>Arrastra a los candidatos entre etapas. También puedes usar las flechas de cada tarjeta.</p>
+      <p>Arrastra a los candidatos entre etapas (en celular, mantén presionada la tarjeta). También puedes usar las flechas.</p>
     </div>
     <div class="page-actions">
       <button type="button" class="btn" (click)="openJobForm()"><hr-icon name="briefcase" [size]="16" /> Nueva vacante</button>
@@ -34,14 +34,17 @@
       }
     </div>
 
-    <div class="board">
+    <div class="board" cdkDropListGroup>
       @for (col of columns(); track col.id; let ci = $index) {
         <section
           class="column"
+          cdkDropList
+          [cdkDropListData]="col.id"
+          (cdkDropListEntered)="over.set(col.id)"
+          (cdkDropListExited)="over.set(null)"
+          (cdkDropListDropped)="onDrop($event)"
           [class.over]="over() === col.id"
-          (dragover)="$event.preventDefault(); over.set(col.id)"
-          (dragleave)="over.set(null)"
-          (drop)="onDrop($event, col.id)"
+          [attr.data-stage]="col.id"
           [attr.aria-label]="col.label"
         >
           <header>
@@ -52,10 +55,11 @@
           @for (c of col.items; track c.id) {
             <article
               class="candidate"
-              draggable="true"
-              [class.dragging]="dragging() === c.id"
-              (dragstart)="onDragStart($event, c)"
-              (dragend)="dragging.set(null); over.set(null)"
+              cdkDrag
+              [cdkDragData]="c"
+              [cdkDragStartDelay]="{ touch: 220, mouse: 0 }"
+              (cdkDragStarted)="onDragStart(c)"
+              (cdkDragEnded)="dragging.set(null); over.set(null)"
               tabindex="0"
               (keydown.arrowRight)="shift(c, 1)"
               (keydown.arrowLeft)="shift(c, -1)"
@@ -79,6 +83,7 @@
                 <button type="button" [disabled]="ci === 0" (click)="shift(c, -1)" aria-label="Etapa anterior"><hr-icon name="chevron-left" [size]="14" /></button>
                 <button type="button" [disabled]="ci === stages.length - 1" (click)="shift(c, 1)" aria-label="Etapa siguiente"><hr-icon name="chevron-right" [size]="14" /></button>
               </div>
+              <div class="cand-placeholder" *cdkDragPlaceholder></div>
             </article>
           } @empty {
             <p class="drop-hint">Suelta aquí</p>

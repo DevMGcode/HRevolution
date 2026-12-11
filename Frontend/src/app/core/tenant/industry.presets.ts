@@ -4,6 +4,8 @@ export interface IndustryPreset {
   id: IndustryId;
   name: string;
   emoji: string;
+  /** Ícono (Phosphor) del sector, para la interfaz. */
+  icon: string;
   primary: string;
   accent: string;
   modules: ModuleId[];
@@ -26,6 +28,7 @@ export const INDUSTRY_PRESETS: readonly IndustryPreset[] = [
     id: 'tech',
     name: 'Tecnología',
     emoji: '💻',
+    icon: 'laptop',
     primary: '#772bfc',
     accent: '#454bff',
     modules: ['people', 'recruitment', 'timeoff', 'performance', 'recognition', 'announcements', 'learning', 'documents', 'analytics'],
@@ -44,6 +47,7 @@ export const INDUSTRY_PRESETS: readonly IndustryPreset[] = [
     id: 'retail',
     name: 'Retail y comercio',
     emoji: '🛍️',
+    icon: 'storefront',
     primary: '#e2485d',
     accent: '#f5a524',
     modules: ['people', 'recruitment', 'timeoff', 'recognition', 'announcements', 'learning', 'documents', 'analytics'],
@@ -62,6 +66,7 @@ export const INDUSTRY_PRESETS: readonly IndustryPreset[] = [
     id: 'health',
     name: 'Salud',
     emoji: '🩺',
+    icon: 'stethoscope',
     primary: '#0ea5a4',
     accent: '#3b82f6',
     modules: ['people', 'timeoff', 'performance', 'recognition', 'announcements', 'learning', 'documents', 'analytics'],
@@ -80,6 +85,7 @@ export const INDUSTRY_PRESETS: readonly IndustryPreset[] = [
     id: 'manufacturing',
     name: 'Manufactura',
     emoji: '🏭',
+    icon: 'factory',
     primary: '#2563eb',
     accent: '#f97316',
     modules: ['people', 'recruitment', 'timeoff', 'performance', 'announcements', 'learning', 'documents', 'analytics'],
@@ -98,6 +104,7 @@ export const INDUSTRY_PRESETS: readonly IndustryPreset[] = [
     id: 'education',
     name: 'Educación',
     emoji: '🎓',
+    icon: 'graduation',
     primary: '#7c3aed',
     accent: '#ec4899',
     modules: ['people', 'timeoff', 'performance', 'recognition', 'announcements', 'learning', 'documents', 'analytics'],
@@ -116,6 +123,7 @@ export const INDUSTRY_PRESETS: readonly IndustryPreset[] = [
     id: 'services',
     name: 'Servicios profesionales',
     emoji: '🤝',
+    icon: 'handshake',
     primary: '#0f766e',
     accent: '#a855f7',
     modules: ['people', 'recruitment', 'timeoff', 'performance', 'recognition', 'announcements', 'learning', 'documents', 'analytics'],

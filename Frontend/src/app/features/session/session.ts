@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppConfigService } from '../../core/config/app-config';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Icon } from '../../shared/ui/icon';
+import { prefersReducedMotion } from '../../shared/motion/motion';
 
 /**
  * Inicio de sesión y registro. Evoluciona el componente `session` original
@@ -39,6 +41,46 @@ export class Session {
     password: ['', [Validators.required, Validators.minLength(8)]],
   });
 
+  /** Frases que rotan en el panel artístico. */
+  protected readonly quotes = [
+    'Las empresas que cuidan a su gente no necesitan convencer a nadie de quedarse.',
+    'La cultura no se escribe en la pared: se vive en cada reconocimiento.',
+    'Un buen equipo no se encuentra, se construye todos los días.',
+  ];
+  protected readonly quote = signal(0);
+
+  /** Momentos del equipo que pasan en el feed vivo del póster. */
+  protected readonly moments = [
+    { who: '+1 kudo para Laura', text: 'por "Equipo primero"', icon: 'heart', color: 'oklch(0.64 0.22 355)' },
+    { who: 'Vacaciones aprobadas', text: 'Andrés · 5 días en la playa', icon: 'island', color: 'oklch(0.7 0.15 190)' },
+    { who: 'Nivel 4 desbloqueado', text: 'Lucía ahora es Impulsora', icon: 'trophy', color: 'oklch(0.75 0.16 70)' },
+    { who: '¡Feliz cumpleaños!', text: 'Mateo cumple hoy 🎉', icon: 'cake', color: 'oklch(0.66 0.2 25)' },
+    { who: 'Bienvenida, Isabella', text: 'se une a Producto', icon: 'rocket', color: 'oklch(0.6 0.22 285)' },
+    { who: 'OKR completado', text: 'Ventas superó la meta 112 %', icon: 'target', color: 'oklch(0.68 0.17 150)' },
+  ];
+
+  protected readonly password = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
+  /** Fuerza estimada de la contraseña nueva (solo como guía visual). */
+  protected readonly strength = computed(() => {
+    const p = this.password();
+    let score = 0;
+    if (p.length >= 8) score++;
+    if (p.length >= 12) score++;
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score++;
+    if (/\d/.test(p) && /[^A-Za-z0-9]/.test(p)) score++;
+    const labels = ['Muy débil', 'Débil', 'Aceptable', 'Fuerte', 'Muy fuerte'];
+    return { level: score, label: labels[score] };
+  });
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      if (prefersReducedMotion()) return;
+      const id = setInterval(() => this.quote.update((i) => (i + 1) % this.quotes.length), 5200);
+      destroy.onDestroy(() => clearInterval(id));
+    });
+  }
+
   protected setMode(mode: 'login' | 'register'): void {
     this.mode.set(mode);
     this.error.set(null);
@@ -58,7 +100,8 @@ export class Session {
     try {
       if (this.mode() === 'register') await this.auth.register(name.trim(), email.trim(), password);
       else await this.auth.login(email.trim(), password);
-      this.router.navigateByUrl(this.tenant.hasWorkspace() ? '/app' : '/crear');
+      // Con la cuenta se entra a un espacio real; la demo queda aparte.
+      this.router.navigateByUrl(this.tenant.openAccountSpace(email) ? '/app' : '/crear');
     } catch (err) {
       const status = err instanceof HttpErrorResponse ? err.status : 0;
       this.error.set(

@@ -8,6 +8,8 @@ entorno (ver `.env.example`). Los valores por defecto sirven para desarrollo.
 import os
 from pathlib import Path
 
+import dj_database_url
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -38,6 +40,9 @@ if not SECRET_KEY:
     SECRET_KEY = "solo-para-desarrollo-no-usar-en-produccion"
 
 ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# Render publica el dominio asignado al servicio en esta variable.
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
 
 INSTALLED_APPS = [
@@ -56,6 +61,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # Sirve los estáticos del admin sin servidor aparte
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",  # Debe ir antes de CommonMiddleware
     "django.middleware.common.CommonMiddleware",
@@ -85,12 +91,26 @@ TEMPLATES = [
 WSGI_APPLICATION = "Revolution.wsgi.application"
 
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+# Base de datos: PostgreSQL en la nube (Neon) si se define DATABASE_URL; si
+# no, SQLite local para desarrollo. La URL vive solo en .env, nunca en Git.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if DATABASE_URL:
+    _db = dj_database_url.parse(DATABASE_URL, conn_max_age=600, conn_health_checks=True)
+    if _db["ENGINE"].endswith("postgresql"):
+        _local = _db.get("HOST") in {"localhost", "127.0.0.1", ""}
+        # Fuera de la máquina local la conexión siempre va cifrada (TLS).
+        _db.setdefault("OPTIONS", {}).setdefault("sslmode", "prefer" if _local else "require")
+        # El pooler de Neon (PgBouncer, modo transacción) no admite cursores del lado del servidor.
+        if "-pooler" in (_db.get("HOST") or ""):
+            _db["DISABLE_SERVER_SIDE_CURSORS"] = True
+    DATABASES = {"default": _db}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
     }
-}
 
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -110,6 +130,10 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -133,7 +157,21 @@ from corsheaders.defaults import default_headers  # noqa: E402
 CORS_ALLOW_HEADERS = (*default_headers, "x-organization")
 
 
+# Seguridad en producción (DJANGO_DEBUG=false)
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "true").lower() in {"1", "true", "yes"}
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    # HSTS: el navegador solo hablará con el API por HTTPS durante un año.
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"
+    CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+    # La revisión de salud de Render llega por HTTP interno: no se redirige.
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]
+    if "solo-para-desarrollo" in SECRET_KEY or len(SECRET_KEY) < 40:
+        raise RuntimeError("DJANGO_SECRET_KEY debe ser larga y aleatoria en producción.")

@@ -20,8 +20,8 @@
       </div>
 
       <div class="wall">
-        @for (k of feed(); track k.id) {
-          <article class="kudo" [class.burst]="burst() === k.id">
+        @for (k of feed(); track k.id; let i = $index) {
+          <article class="kudo reveal cv-auto" hrSpotlight [style.--i]="i % 8" [class.burst]="burst() === k.id">
             <div class="people">
               <a [routerLink]="['/app/personas', k.fromId]"><hr-avatar [name]="store.nameOf(k.fromId)" [size]="36" /></a>
               <hr-icon name="arrow-right" [size]="16" class="muted" />

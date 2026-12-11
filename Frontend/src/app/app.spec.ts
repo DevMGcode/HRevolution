@@ -17,12 +17,14 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('muestra los avisos con su acción', async () => {
+  it('muestra los avisos (MatSnackBar) y ejecuta su acción', async () => {
     const fixture = TestBed.createComponent(App);
-    TestBed.inject(ToastService).show('Documento publicado', 'success', { label: 'Deshacer', run: () => {} });
+    let undone = false;
+    TestBed.inject(ToastService).show('Documento publicado', 'success', { label: 'Deshacer', run: () => (undone = true) });
     await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.toast')?.textContent).toContain('Documento publicado');
-    expect(el.querySelector('.toast button')?.textContent).toContain('Deshacer');
+    const snack = document.querySelector('.hr-snack');
+    expect(snack?.textContent).toContain('Documento publicado');
+    (snack?.querySelector('button') as HTMLButtonElement).click();
+    expect(undone).toBe(true);
   });
 });

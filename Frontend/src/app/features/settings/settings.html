@@ -49,7 +49,9 @@
               </label>
               <label class="field">
                 <span>Esquinas · {{ org().branding.radius }} px</span>
-                <input type="range" min="4" max="24" [value]="org().branding.radius" (input)="setBranding({ radius: +$any($event.target).value })" />
+                <mat-slider min="4" max="24" step="1" discrete>
+                  <input matSliderThumb [value]="org().branding.radius" (input)="setBranding({ radius: +$any($event.target).value })" aria-label="Radio de las esquinas" />
+                </mat-slider>
               </label>
             </div>
             <button type="button" class="btn sm ghost reset" (click)="setBranding({ primary: '#772bfc', accent: '#454bff', radius: 16 })">
@@ -84,15 +86,19 @@
             <p class="muted">Lo que desactives desaparece del menú y de la búsqueda, sin perder datos.</p>
             <div class="modules">
               @for (m of catalog; track m.id) {
-                <label class="module" [class.on]="tenant.isEnabled(m.id)">
-                  <input type="checkbox" class="sr-only" [checked]="tenant.isEnabled(m.id)" (change)="tenant.toggleModule(m.id)" />
+                <div class="module" hrSpotlight matRipple [class.on]="tenant.isEnabled(m.id)" (click)="tenant.toggleModule(m.id)">
                   <span class="module-icon"><hr-icon [name]="m.icon" /></span>
                   <span class="module-text">
                     <strong>{{ m.name }} @if (!m.available) { <span class="badge info">Próximamente</span> }</strong>
                     <small>{{ m.description }}</small>
                   </span>
-                  <span class="switch" aria-hidden="true"><i></i></span>
-                </label>
+                  <mat-slide-toggle
+                    [checked]="tenant.isEnabled(m.id)"
+                    (click)="$event.stopPropagation()"
+                    (change)="tenant.toggleModule(m.id)"
+                    [aria-label]="'Activar ' + m.name"
+                  />
+                </div>
               }
             </div>
           </div>

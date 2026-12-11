@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { AuthService } from '../auth/auth.service';
 import { AppConfigService } from '../config/app-config';
 import { storage } from '../storage';
 import { TenantService } from '../tenant/tenant.service';
@@ -25,11 +26,16 @@ const TOKEN_KEY = 'hrv.token';
 export class HrStore {
   private readonly tenant = inject(TenantService);
   private readonly config = inject(AppConfigService);
+  private readonly auth = inject(AuthService);
 
   private readonly sync: SyncContext = {
     http: inject(HttpClient),
     apiUrl: () => this.config.apiUrl,
-    tenantSlug: () => this.tenant.current()?.slug ?? null,
+    // Las demos viven solo en el navegador: nunca se envían ni se piden al servidor.
+    tenantSlug: () => {
+      const t = this.tenant.current();
+      return t && !t.demo && t.id !== this.tenant.pendingPublish() ? t.slug : null;
+    },
     token: () => storage.get<string | null>(TOKEN_KEY, null),
   };
 
@@ -61,8 +67,12 @@ export class HrStore {
   private readonly meId = signal<string | null>(null);
   readonly me = computed(() => {
     const list = this.employees.items();
-    // Las altas nuevas se insertan al inicio: la más antigua (al final) es la cuenta original.
-    return list.find((e) => e.id === this.meId()) ?? list.at(-1) ?? null;
+    // Primero, la persona del directorio con el correo de la cuenta que inició sesión.
+    const email = this.tenant.current()?.demo ? undefined : this.auth.user()?.email.toLowerCase();
+    const byAccount = email ? list.find((e) => e.email.toLowerCase() === email) : undefined;
+    // Sin sesión: la elegida en este espacio o, por defecto, la cuenta original
+    // (las altas nuevas se insertan al inicio, la más antigua queda al final).
+    return byAccount ?? list.find((e) => e.id === this.meId()) ?? list.at(-1) ?? null;
   });
 
   readonly upcomingBirthdays = computed(() => {
@@ -95,6 +105,47 @@ export class HrStore {
         this.meId.set(id ? storage.get<string | null>(`hrv.me.${id}`, null) : null);
       });
     });
+
+    // Quien inicia sesión hace parte del equipo: si su correo no está en el
+    // directorio de este espacio, se agrega una vez. Se espera a que el
+    // directorio tenga datos para no duplicar a alguien que aún no llega del API.
+    effect(() => {
+      const user = this.auth.user();
+      const tenant = this.tenant.current();
+      const list = this.employees.items();
+      if (!user || !tenant || tenant.demo || !list.length) return;
+      const email = user.email.toLowerCase();
+      if (list.some((e) => e.email.toLowerCase() === email)) return;
+      untracked(() => this.addAccount(user.name, user.email, tenant.departments[0] ?? ''));
+    });
+  }
+
+  /** Agrega al directorio a quien inició sesión (p. ej. al crear un espacio vacío). */
+  linkAccount(): void {
+    const user = this.auth.user();
+    const tenant = this.tenant.current();
+    if (!user || !tenant) return;
+    this.ensureLoaded(tenant.id);
+    const email = user.email.toLowerCase();
+    if (this.employees.items().some((e) => e.email.toLowerCase() === email)) return;
+    this.addAccount(user.name, user.email, tenant.departments[0] ?? '');
+  }
+
+  private addAccount(name: string, email: string, department: string): void {
+    const [firstName, ...rest] = (name.trim() || email.split('@')[0]).split(/\s+/);
+    const employee = this.employees.add({
+      firstName,
+      lastName: rest.join(' '),
+      email,
+      role: 'Administrador',
+      department,
+      location: '',
+      managerId: null,
+      startDate: new Date().toISOString().slice(0, 10),
+      status: 'active',
+      skills: [],
+    });
+    this.setMe(employee.id);
   }
 
   /**
@@ -163,6 +214,8 @@ export class HrStore {
     if (!tenant) return;
     this.ensureLoaded(tenant.id);
     const data = buildDemoData(tenant);
+    // Los datos de ejemplo marcan el espacio como demo: la cuenta real no se mezcla.
+    this.tenant.update({ demo: true });
     this.employees.replaceAll(data.employees);
     this.jobs.replaceAll(data.jobs);
     this.candidates.replaceAll(data.candidates);

@@ -16,17 +16,18 @@
     <div class="kpi accent"><b>{{ stats().compliance }}%</b><span>de las personas tiene toda la formación obligatoria al día</span></div>
   </section>
 
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" class="chip" [class.active]="tab() === 'mine'" [attr.aria-selected]="tab() === 'mine'" (click)="tab.set('mine')">Mi aprendizaje</button>
-    <button type="button" role="tab" class="chip" [class.active]="tab() === 'catalog'" [attr.aria-selected]="tab() === 'catalog'" (click)="tab.set('catalog')">Catálogo ({{ store.courses.count() }})</button>
-    <button type="button" role="tab" class="chip" [class.active]="tab() === 'compliance'" [attr.aria-selected]="tab() === 'compliance'" (click)="tab.set('compliance')">Cumplimiento</button>
-  </div>
+  <nav mat-tab-nav-bar [tabPanel]="learningPanel" mat-stretch-tabs="false" aria-label="Secciones de formación">
+    <a mat-tab-link [active]="tab() === 'mine'" (click)="tab.set('mine')">Mi aprendizaje</a>
+    <a mat-tab-link [active]="tab() === 'catalog'" (click)="tab.set('catalog')">Catálogo ({{ store.courses.count() }})</a>
+    <a mat-tab-link [active]="tab() === 'compliance'" (click)="tab.set('compliance')">Cumplimiento</a>
+  </nav>
+  <mat-tab-nav-panel #learningPanel>
 
   @switch (tab()) {
     @case ('mine') {
       <div class="mine">
-        @for (x of myEnrollments(); track x.en.id) {
-          <article class="my-course" [class.done]="x.en.progress === 100">
+        @for (x of myEnrollments(); track x.en.id; let i = $index) {
+          <article class="my-course reveal" hrSpotlight [style.--i]="i" [class.done]="x.en.progress === 100">
             <span class="cat">{{ x.course.category }}</span>
             <h3>{{ x.course.title }}</h3>
             <p class="muted">{{ x.course.description }}</p>
@@ -60,8 +61,8 @@
 
     @case ('catalog') {
       <div class="catalog">
-        @for (c of catalog(); track c.course.id) {
-          <article class="course card">
+        @for (c of catalog(); track c.course.id; let i = $index) {
+          <article class="course card reveal" hrSpotlight [style.--i]="i">
             <header>
               <span class="cat">{{ c.course.category }}</span>
               @if (c.course.mandatory) {
@@ -136,6 +137,7 @@
       }
     }
   }
+  </mat-tab-nav-panel>
 </div>
 
 <dialog #courseDialog class="sheet">

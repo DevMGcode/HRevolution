@@ -1,3 +1,4 @@
+import { MatSliderModule } from '@angular/material/slider';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
@@ -17,7 +18,7 @@ const SCOPES: { id: ObjectiveScope; label: string; icon: string }[] = [
 
 @Component({
   selector: 'hr-performance',
-  imports: [RouterLink, Icon, Avatar, EmptyState],
+  imports: [MatSliderModule, RouterLink, Icon, Avatar, EmptyState],
   templateUrl: './performance.html',
   styleUrl: './performance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

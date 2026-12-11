@@ -1,0 +1,46 @@
+# Publicación del frontend de HRevolution en Netlify.
+[build]
+  base = "Frontend"
+  command = "npm ci && npm run build && node scripts/write-config.mjs"
+  publish = "dist/hrevolution/browser"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # API_URL se define en el panel de Netlify, p. ej. https://hrevolution-api.onrender.com/api
+
+# Aplicación de una sola página: todas las rutas las resuelve Angular.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+# Los archivos con huella en el nombre nunca cambian: caché de un año.
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# La configuración y el HTML siempre frescos.
+[[headers]]
+  for = "/app-config.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

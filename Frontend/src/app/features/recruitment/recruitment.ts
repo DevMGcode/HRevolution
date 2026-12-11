@@ -1,5 +1,7 @@
+import { celebrate, haptic } from '../../shared/motion/motion';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { HrStore } from '../../core/data/hr-store';
 import { Candidate, CandidateStage, Job, STAGES, WorkMode } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
@@ -11,7 +13,7 @@ import { ToastService } from '../../shared/ui/toast.service';
 
 @Component({
   selector: 'hr-recruitment',
-  imports: [Icon, Avatar, EmptyState, RelativeTimePipe],
+  imports: [Icon, Avatar, EmptyState, RelativeTimePipe, CdkDropListGroup, CdkDropList, CdkDrag, CdkDragPlaceholder],
   templateUrl: './recruitment.html',
   styleUrl: './recruitment.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,20 +53,17 @@ export class Recruitment {
     return [1, 2, 3, 4, 5].map((i) => (i <= n ? 1 : 0));
   }
 
-  // ---------------------------------------------------------------- drag & drop nativo
+  // ---------------------------------------------------------------- arrastrar y soltar (Angular CDK)
 
-  protected onDragStart(event: DragEvent, c: Candidate): void {
+  protected onDragStart(c: Candidate): void {
     this.dragging.set(c.id);
-    event.dataTransfer?.setData('text/plain', c.id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    haptic(8);
   }
 
-  protected onDrop(event: DragEvent, stage: CandidateStage): void {
-    event.preventDefault();
-    const id = event.dataTransfer?.getData('text/plain') || this.dragging();
+  protected onDrop(event: CdkDragDrop<CandidateStage, CandidateStage, Candidate>): void {
     this.over.set(null);
     this.dragging.set(null);
-    if (id) this.moveTo(id, stage);
+    if (event.previousContainer !== event.container) this.moveTo(event.item.data.id, event.container.data);
   }
 
   /** Alternativa accesible al arrastre: mover con botones o teclado. */
@@ -92,6 +91,7 @@ export class Recruitment {
   /** Contratar crea a la persona en el directorio e inicia su incorporación. */
   private hire(c: Candidate): void {
     const { employee, courses, created } = this.store.hireCandidate(c);
+    celebrate();
     const extra = courses ? ` y ${courses} ${courses === 1 ? 'curso asignado' : 'cursos asignados'}` : '';
     this.toast.show(
       created ? `🎉 ¡${c.name} se une al equipo! Ya aparece en el directorio${extra}.` : `🎉 ¡${c.name} se une al equipo!`,

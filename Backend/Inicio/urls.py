@@ -8,6 +8,7 @@ router.register("organizations", views.OrganizacionesViewSet, basename="organiza
 router.register("employees", views.ColaboradoresViewSet, basename="colaborador")
 
 urlpatterns = [
+    path("health/", views.salud, name="salud"),
     path("auth/register/", views.registro, name="registro"),
     path("auth/login/", views.login, name="login"),
     *router.urls,

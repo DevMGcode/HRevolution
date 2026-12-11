@@ -1,0 +1,24 @@
+# Despliegue del API de HRevolution en Render (Blueprint).
+# Render lee este archivo al crear el servicio desde "New > Blueprint".
+services:
+  - type: web
+    name: hrevolution-api
+    runtime: python
+    plan: free
+    region: virginia # Misma zona que la base en Neon (AWS US East 1)
+    rootDir: Backend
+    buildCommand: ./build.sh
+    startCommand: gunicorn Revolution.wsgi:application --workers 2 --timeout 60
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true # Render crea una clave larga y aleatoria
+      - key: DATABASE_URL
+        sync: false # Se pega a mano en el panel de Render (dirección de Neon)
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # Dirección del frontend, p. ej. https://hrevolution.vercel.app

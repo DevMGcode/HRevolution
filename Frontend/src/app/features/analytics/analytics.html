@@ -34,34 +34,34 @@
   <p class="print-only print-meta">Informe generado el {{ generatedAt.toLocaleString('es-CO') }} · Periodo: últimos {{ period() }} días</p>
 
   <section class="kpis">
-    <article class="kpi">
+    <article class="kpi reveal" hrSpotlight [style.--i]="1">
       <span>{{ tenant.terms().employees }}</span>
-      <b>{{ headcount() }}</b>
+      <b><span [hrCountUp]="headcount()"></span></b>
       <small>{{ newHires() }} ingresos en el periodo</small>
     </article>
-    <article class="kpi">
+    <article class="kpi reveal" hrSpotlight [style.--i]="2">
       <span>Antigüedad promedio</span>
-      <b>{{ tenure() }} <em>años</em></b>
+      <b><span [hrCountUp]="tenure()" [decimals]="1"></span> <em>años</em></b>
       <small>{{ byDepartment().length }} {{ tenant.terms().departments.toLowerCase() }}</small>
     </article>
     @if (tenant.isEnabled('timeoff')) {
-      <article class="kpi" matTooltip="Días de ausencia aprobados sobre los días laborables del periodo">
+      <article class="kpi reveal" hrSpotlight [style.--i]="3" matTooltip="Días de ausencia aprobados sobre los días laborables del periodo">
         <span>Ausentismo</span>
-        <b>{{ absenteeism() }}<em>%</em></b>
+        <b><span [hrCountUp]="absenteeism()" [decimals]="1"></span><em>%</em></b>
         <small>{{ absenceDays() }} días aprobados</small>
       </article>
     }
     @if (tenant.isEnabled('learning')) {
-      <article class="kpi">
+      <article class="kpi reveal" hrSpotlight [style.--i]="4">
         <span>Cursos obligatorios completados</span>
-        <b>{{ learning().compliance }}<em>%</em></b>
+        <b><span [hrCountUp]="learning().compliance"></span><em>%</em></b>
         <small>{{ learning().hours }} h completadas</small>
       </article>
     }
     @if (tenant.isEnabled('performance')) {
-      <article class="kpi">
+      <article class="kpi reveal" hrSpotlight [style.--i]="5">
         <span>Avance de objetivos</span>
-        <b>{{ okr().avg }}<em>%</em></b>
+        <b><span [hrCountUp]="okr().avg"></span><em>%</em></b>
         <small>{{ okr().onTrack }} de {{ okr().total }} en buen camino</small>
       </article>
     }
@@ -77,7 +77,7 @@
   </section>
 
   <section class="grid">
-    <article class="card">
+    <article class="card reveal-on-scroll" hrSpotlight>
       <h2 class="card-title">{{ tenant.terms().employees }} por {{ tenant.terms().department.toLowerCase() }}</h2>
       <ul class="bars">
         @for (b of byDepartment(); track b.label) {
@@ -90,7 +90,7 @@
       </ul>
     </article>
 
-    <article class="card">
+    <article class="card reveal-on-scroll" hrSpotlight>
       <h2 class="card-title">Estado de la plantilla</h2>
       <div class="donut-wrap">
         <div class="donut" [style.background]="donut(byStatus())"><span><b>{{ headcount() }}</b>total</span></div>
@@ -103,7 +103,7 @@
     </article>
 
     @if (tenant.isEnabled('recruitment')) {
-      <article class="card">
+      <article class="card reveal-on-scroll" hrSpotlight>
         <h2 class="card-title">Embudo de selección <span class="badge brand">{{ conversion() }}% conversión</span></h2>
         <ul class="funnel">
           @for (b of funnel(); track b.label; let i = $index) {
@@ -117,7 +117,7 @@
     }
 
     @if (tenant.isEnabled('timeoff')) {
-      <article class="card">
+      <article class="card reveal-on-scroll" hrSpotlight>
         <h2 class="card-title">Días de ausencia por tipo</h2>
         <ul class="bars">
           @for (b of leaveByPolicy(); track b.label) {
@@ -132,7 +132,7 @@
     }
 
     @if (tenant.isEnabled('recognition')) {
-      <article class="card">
+      <article class="card reveal-on-scroll" hrSpotlight>
         <h2 class="card-title">{{ tenant.terms().kudos }} por valor <span class="badge success">{{ recognitionReach() }}% alcance</span></h2>
         <ul class="bars">
           @for (b of kudosByValue(); track b.label) {
@@ -148,7 +148,7 @@
     }
 
     @if (tenant.isEnabled('performance')) {
-      <article class="card">
+      <article class="card reveal-on-scroll" hrSpotlight>
         <h2 class="card-title">Salud de los objetivos</h2>
         <div class="health">
           <div><b class="ok">{{ okr().onTrack }}</b><span>En buen camino<br /><small>≥ 70%</small></span></div>
@@ -159,7 +159,7 @@
     }
 
     @if (tenant.isEnabled('learning') || tenant.isEnabled('documents')) {
-      <article class="card">
+      <article class="card reveal-on-scroll" hrSpotlight>
         <h2 class="card-title">Cumplimiento</h2>
         <div class="rings">
           @if (tenant.isEnabled('learning')) {

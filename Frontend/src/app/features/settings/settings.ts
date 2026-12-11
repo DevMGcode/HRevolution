@@ -1,3 +1,7 @@
+import { MatRippleModule } from '@angular/material/core';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSliderModule } from '@angular/material/slider';
+import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
@@ -22,7 +26,7 @@ const TERM_FIELDS: { key: keyof Terminology; label: string; hint: string }[] = [
 
 @Component({
   selector: 'hr-settings',
-  imports: [Icon, BrandMark],
+  imports: [MatSlideToggleModule, MatSliderModule, MatRippleModule, Spotlight, Icon, BrandMark],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

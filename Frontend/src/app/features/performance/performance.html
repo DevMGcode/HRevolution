@@ -45,15 +45,9 @@
           @for (k of o.keyResults; track k.id) {
             <li>
               <span>{{ k.title }}</span>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                step="5"
-                [value]="k.progress"
-                (change)="setProgress(o, k.id, +$any($event.target).value)"
-                [attr.aria-label]="'Avance de ' + k.title"
-              />
+              <mat-slider min="0" max="100" step="5" discrete showTickMarks>
+                <input matSliderThumb [value]="k.progress" (valueChange)="setProgress(o, k.id, $event)" [attr.aria-label]="'Avance de ' + k.title" />
+              </mat-slider>
               <b>{{ k.progress }}%</b>
             </li>
           }

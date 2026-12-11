@@ -474,3 +474,45 @@
   background: var(--brand-soft);
   color: var(--brand);
 }
+
+/* Celular: indicadores en cuadrícula de 2 columnas, compactos. */
+@media (max-width: 640px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat {
+    padding: 14px;
+    gap: 0;
+
+    small {
+      display: none;
+    }
+  }
+
+  .stat-icon {
+    width: 34px !important;
+    height: 34px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .stat-value {
+    font-size: 30px;
+  }
+
+  .stat-label {
+    font-size: 13px;
+  }
+
+  .hello h1 {
+    font-size: 28px;
+  }
+}
+
+.pulse-ph {
+  height: 420px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-lg);
+  background: #0a0818;
+}

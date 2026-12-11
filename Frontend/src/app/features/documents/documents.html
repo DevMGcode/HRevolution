@@ -39,8 +39,8 @@
   </div>
 
   <div class="docs">
-    @for (d of list(); track d.id) {
-      <button type="button" class="doc" (click)="open(d)">
+    @for (d of list(); track d.id; let i = $index) {
+      <button type="button" class="doc reveal" hrSpotlight [style.--i]="i" (click)="open(d)">
         <span class="doc-icon" [attr.data-cat]="d.category"><hr-icon name="file" [size]="22" /></span>
         <span class="doc-body">
           <span class="doc-top">

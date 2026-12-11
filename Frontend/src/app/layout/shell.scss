@@ -256,7 +256,7 @@ nav {
 }
 
 :host-context([data-theme='dark']) .nav-item.active {
-  color: var(--brand-100);
+  color: oklch(from var(--brand) 0.86 calc(c * 0.65) h);
 }
 
 .count {
@@ -293,9 +293,71 @@ nav {
 /* ---------------------------------------------------------------- main */
 
 .main {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Fondo aurora: degradados que se desplazan muy lento. Solo transform,
+   sin filtros de desenfoque, para que sea barato incluso en celulares. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    width: 60vmax;
+    height: 60vmax;
+    border-radius: 50%;
+    opacity: 0.5;
+    will-change: transform;
+    animation: aurora-drift 26s ease-in-out infinite alternate;
+  }
+
+  i:nth-child(1) {
+    top: -30vmax;
+    right: -15vmax;
+    background: radial-gradient(closest-side, oklch(from var(--brand) l c h / 0.22), transparent);
+  }
+
+  i:nth-child(2) {
+    bottom: -35vmax;
+    left: 10vmax;
+    background: radial-gradient(closest-side, oklch(from var(--accent) l c h / 0.18), transparent);
+    animation-duration: 32s;
+    animation-delay: -8s;
+  }
+
+  i:nth-child(3) {
+    top: 20vh;
+    left: -25vmax;
+    background: radial-gradient(closest-side, oklch(from var(--brand) l c calc(h + 60) / 0.12), transparent);
+    animation-duration: 38s;
+    animation-delay: -16s;
+  }
+}
+
+@keyframes aurora-drift {
+  to {
+    transform: translate3d(-8vmax, 6vmax, 0) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora i {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- bottom nav */
+
+.bottom-nav {
+  display: none;
 }
 
 .topbar {
@@ -355,7 +417,27 @@ nav {
   align-items: center;
   gap: 10px;
   padding: 4px 10px 4px 4px;
+  border: 0;
   border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: color-mix(in oklch, currentColor 8%, transparent);
+  }
+}
+
+.me-caret {
+  opacity: 0.6;
+}
+
+.mat-mdc-menu-item hr-icon {
+  margin-right: 10px;
 }
 
 .me-text {
@@ -439,4 +521,142 @@ main {
   .top-search kbd {
     display: none;
   }
+}
+
+@media (max-width: 767px) {
+  .topbar {
+    height: 60px;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  /* En celular el buscador se reduce a su ícono y el menú lateral se abre desde "Más". */
+  .menu-btn {
+    display: none;
+  }
+
+  .top-search {
+    flex: 0 0 auto;
+    width: 42px;
+    padding: 0;
+    justify-content: center;
+
+    span {
+      display: none;
+    }
+  }
+
+  .top-actions {
+    order: 2;
+  }
+
+  main {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 32;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: var(--shadow-lg);
+
+    a,
+    button {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      min-height: 52px;
+      padding: 6px 2px;
+      border: 0;
+      border-radius: 16px;
+      background: none;
+      color: var(--text-subtle);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: none;
+      overflow: hidden;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        color 0.2s ease,
+        background 0.25s ease;
+
+      span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      hr-icon {
+        transition: transform 0.35s var(--ease-spring);
+      }
+
+      &.active {
+        color: var(--brand);
+        background: var(--brand-soft);
+
+        hr-icon {
+          transform: translateY(-2px) scale(1.1);
+        }
+      }
+
+      &:active hr-icon {
+        transform: scale(0.88);
+      }
+    }
+
+    .dot {
+      position: absolute;
+      top: 4px;
+      right: calc(50% - 20px);
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      color: #fff;
+      background: var(--danger);
+      box-shadow: 0 0 0 2px var(--bg-elevated);
+    }
+  }
+}
+
+.new-pill {
+  background: linear-gradient(90deg, #f472b6, #f59e0b) !important;
+  color: #fff !important;
+}
+
+/* Íconos dúo-tono (Phosphor): el tinte se intensifica y toma el color de
+   marca al pasar el mouse o en la sección activa. */
+.nav-item:hover hr-icon,
+.bottom-nav a:hover hr-icon {
+  --icon-tint: 0.4;
+}
+
+.nav-item.active hr-icon,
+.bottom-nav a.active hr-icon {
+  --icon-tint: 0.55;
+  --icon-tint-color: var(--brand);
+}
+
+.switcher-item.demo {
+  opacity: 0.85;
+}
+
+.switcher-item.danger {
+  color: oklch(0.62 0.2 25);
 }

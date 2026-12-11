@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import { morphTarget } from '../../shared/motion/morph';
 import { Router, RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
 import { fullName, legalName } from '../../core/data/models';
@@ -42,6 +43,11 @@ export class Profile {
   protected readonly newGoal = signal('');
 
   private readonly form = viewChild.required(PersonForm);
+
+  /** Nombre de transición compartida con la tarjeta del directorio (efecto morph). */
+  protected morphName(name: string): string | null {
+    return morphTarget() === this.id() ? name : null;
+  }
 
   protected readonly person = computed(() => this.store.employees.byId(this.id()) ?? null);
   protected readonly legal = computed(() => (this.person() ? legalName(this.person()!) : ''));

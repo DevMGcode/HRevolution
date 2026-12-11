@@ -31,27 +31,67 @@
 }
 
 .view-toggle {
-  display: flex;
-  padding: 4px;
-  gap: 2px;
   border-radius: 14px;
-  border: 1px solid var(--border);
+  border-color: var(--border);
   background: var(--surface-strong);
+  --mat-button-toggle-height: 44px;
+  --mat-button-toggle-shape: 14px;
+  --mat-button-toggle-selected-state-background-color: var(--brand-soft);
+  --mat-button-toggle-selected-state-text-color: var(--brand);
+  --mat-button-toggle-text-color: var(--text-subtle);
+  --mat-button-toggle-background-color: transparent;
+  --mat-button-toggle-divider-color: var(--border);
 
-  button {
-    width: 38px;
-    border: 0;
-    border-radius: 10px;
-    background: none;
-    color: var(--text-subtle);
-    cursor: pointer;
-    display: grid;
+  hr-icon {
+    display: inline-grid;
     place-items: center;
+    vertical-align: middle;
+  }
+}
 
-    &.on {
-      background: var(--brand-soft);
-      color: var(--brand);
+.mat-table-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  overflow: auto;
+  max-height: calc(100dvh - 380px);
+  min-height: 320px;
+
+  table {
+    width: 100%;
+    min-width: 640px;
+    background: transparent;
+    --mat-table-background-color: transparent;
+    --mat-table-header-headline-color: var(--text-muted);
+    --mat-table-row-item-label-text-color: var(--text);
+    --mat-table-row-item-outline-color: var(--border);
+    --mat-sort-arrow-color: var(--brand);
+  }
+
+  th.mat-mdc-header-cell {
+    background: var(--surface-strong);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  tr.mat-mdc-row {
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: var(--surface-sunken);
     }
+  }
+
+  mat-paginator {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    background: var(--surface-strong);
+    border-top: 1px solid var(--border);
+    --mat-paginator-container-background-color: var(--surface-strong);
+    --mat-paginator-container-text-color: var(--text-muted);
   }
 }
 
@@ -167,4 +207,10 @@
     color: var(--text-subtle);
     font-size: 12px;
   }
+}
+
+.map-placeholder {
+  height: clamp(440px, calc(100dvh - 370px), 820px);
+  border-radius: var(--radius-lg);
+  background: #07060f;
 }

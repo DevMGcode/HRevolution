@@ -1,3 +1,5 @@
+import { CountUp } from '../../shared/ui/count-up';
+import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -25,7 +27,7 @@ const LEAVE_STATUS = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Re
  */
 @Component({
   selector: 'hr-analytics',
-  imports: [Icon, MatMenuModule, MatTooltipModule],
+  imports: [Icon, MatMenuModule, MatTooltipModule, Spotlight, CountUp],
   templateUrl: './analytics.html',
   styleUrl: './analytics.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
