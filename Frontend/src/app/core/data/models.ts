@@ -4,6 +4,24 @@ export interface Entity {
 
 export type EmployeeStatus = 'active' | 'onboarding' | 'leave';
 
+export type PawnFace = 'sonriente' | 'feliz' | 'guino' | 'tranquila' | 'sorpresa';
+export type PawnHair = 'ninguno' | 'flequillo' | 'mono' | 'rizos';
+export type PawnGlasses = 'ninguna' | 'redondas' | 'cuadradas' | 'sol';
+export type PawnHat = 'ninguno' | 'lana' | 'gorra' | 'boina' | 'fiesta' | 'lazo' | 'audifonos';
+export type PawnScarf = 'ninguna' | 'lisa' | 'rayas';
+
+/** Cómo se ve la ficha de una persona en la oficina. Todo es opcional. */
+export interface PawnLook {
+  face?: PawnFace;
+  hair?: PawnHair;
+  hairColor?: string;
+  glasses?: PawnGlasses;
+  hat?: PawnHat;
+  hatColor?: string;
+  scarf?: PawnScarf;
+  scarfColor?: string;
+}
+
 export interface SocialLinks {
   facebook?: string;
   instagram?: string;
@@ -36,6 +54,10 @@ export interface Employee extends Entity {
   status: EmployeeStatus;
   skills: string[];
   bio?: string;
+  /** Ficha de la oficina virtual elegida por la persona. */
+  look?: PawnLook;
+  /** Acceso de administrador. El rol de líder es automático: tiene personas a cargo. */
+  admin?: boolean;
 }
 
 export type JobStatus = 'open' | 'paused' | 'closed';
@@ -73,6 +95,20 @@ export interface LeaveRequest extends Entity {
   reason: string;
   status: LeaveStatus;
   createdAt: string;
+  /** Quién aprobó o rechazó (persona del directorio) y cuándo. */
+  decidedBy?: string | null;
+  decidedAt?: string | null;
+}
+
+/** Cambio de un dato laboral del perfil (historial para auditoría). */
+export interface ProfileChange {
+  id: string | number;
+  /** Campo en el API: role, department, managerId, status, admin… */
+  field: string;
+  from: string;
+  to: string;
+  by: string;
+  at: string;
 }
 
 export interface KeyResult {

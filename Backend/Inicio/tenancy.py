@@ -12,7 +12,7 @@ from functools import cached_property
 from rest_framework import permissions, serializers, viewsets
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
-from .models import Membresia, Organizacion
+from .models import Colaborador, Membresia, Organizacion
 
 HEADER = "HTTP_X_ORGANIZATION"
 
@@ -58,14 +58,57 @@ class OrgPKField(serializers.PrimaryKeyRelatedField):
         return super().get_queryset().filter(organizacion=organizacion)
 
 
+def es_admin(request) -> bool:
+    return membresia_de(request).rol.es_administrador
+
+
+def colaborador_actual(request) -> Colaborador | None:
+    """Persona del directorio que corresponde a la cuenta (mismo correo)."""
+    if not hasattr(request, "_colaborador"):
+        organizacion = membresia_de(request).organizacion
+        request._colaborador = (
+            Colaborador.objects.filter(organizacion=organizacion, correo__iexact=request.user.email).first()
+        )
+    return request._colaborador
+
+
+def es_yo(request, colaborador) -> bool:
+    yo = colaborador_actual(request)
+    return bool(yo and colaborador and colaborador.pk == yo.pk)
+
+
+def es_lider_de(request, colaborador) -> bool:
+    """La cuenta es líder directo de esa persona."""
+    yo = colaborador_actual(request)
+    return bool(yo and colaborador and colaborador.lider_id == yo.pk)
+
+
+def es_lider(request) -> bool:
+    """Tiene personas a cargo (el rol Líder es automático)."""
+    yo = colaborador_actual(request)
+    return bool(yo and yo.equipo.exists())
+
+
 class OrganizacionViewSet(viewsets.ModelViewSet):
-    """ViewSet base: filtra por organización y la asigna al crear."""
+    """
+    ViewSet base: filtra por organización y la asigna al crear.
+
+    Permisos: todos los miembros leen; el administrador puede todo. Cada
+    recurso abre lo que corresponde al resto con `puede_crear`,
+    `puede_editar` y `puede_borrar` (los datos llegan con los nombres de
+    campo del modelo).
+    """
 
     permission_classes = [permissions.IsAuthenticated, EsMiembro]
+    mensaje_denegado = "Tu rol no permite hacer este cambio."
 
     @cached_property
     def organizacion(self) -> Organizacion:
         return membresia_de(self.request).organizacion
+
+    @cached_property
+    def admin(self) -> bool:
+        return es_admin(self.request)
 
     def get_queryset(self):
         return super().get_queryset().filter(organizacion=self.organizacion)
@@ -76,5 +119,31 @@ class OrganizacionViewSet(viewsets.ModelViewSet):
             context["organizacion"] = self.organizacion
         return context
 
+    def puede_crear(self, datos: dict) -> bool:
+        return False
+
+    def puede_editar(self, obj, datos: dict) -> bool:
+        return False
+
+    def puede_borrar(self, obj) -> bool:
+        return False
+
     def perform_create(self, serializer):
+        if not (self.admin or self.puede_crear(serializer.validated_data)):
+            raise PermissionDenied(self.mensaje_denegado)
         serializer.save(organizacion=self.organizacion)
+
+    def perform_update(self, serializer):
+        if not (self.admin or self.puede_editar(serializer.instance, serializer.validated_data)):
+            raise PermissionDenied(self.mensaje_denegado)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if not (self.admin or self.puede_borrar(instance)):
+            raise PermissionDenied(self.mensaje_denegado)
+        instance.delete()
+
+
+def solo_campos(datos: dict, permitidos: set[str]) -> bool:
+    """Los datos enviados solo tocan los campos permitidos."""
+    return set(datos) <= permitidos

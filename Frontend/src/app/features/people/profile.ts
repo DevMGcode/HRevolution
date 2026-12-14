@@ -1,16 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { morphTarget } from '../../shared/motion/morph';
 import { Router, RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
-import { fullName, legalName } from '../../core/data/models';
+import { Access, ROLE_HINT, ROLE_LABEL } from '../../core/auth/access';
+import { PawnLook, ProfileChange, fullName, legalName } from '../../core/data/models';
 import { uid } from '../../core/storage';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { ShortDatePipe, RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
 import { Avatar } from '../../shared/ui/avatar';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Icon } from '../../shared/ui/icon';
+import { Pawn, areaColor, defaultFace } from '../../shared/ui/pawn';
 import { ToastService } from '../../shared/ui/toast.service';
 import { STATUS_LABEL } from './people';
+import { PawnEditor } from './pawn-editor';
 import { PersonDraft, PersonForm } from './person-form';
 
 const MAX_PHOTO_BYTES = 600 * 1024;
@@ -23,7 +26,7 @@ const MAX_PHOTO_BYTES = 600 * 1024;
  */
 @Component({
   selector: 'hr-profile',
-  imports: [RouterLink, Avatar, Icon, EmptyState, PersonForm, ShortDatePipe, RelativeTimePipe],
+  imports: [RouterLink, Avatar, Icon, EmptyState, PersonForm, PawnEditor, Pawn, ShortDatePipe, RelativeTimePipe],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +36,20 @@ export class Profile {
   protected readonly store = inject(HrStore);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  protected readonly access = inject(Access);
+  protected readonly roleLabel = ROLE_LABEL;
+  protected readonly roleHint = ROLE_HINT;
+  protected readonly org = this.tenant.current;
+  protected readonly inviting = signal(false);
+  protected readonly inviteUrl = signal<string | null>(null);
+  protected readonly inviteEmailed = signal(false);
+  /** Historial de cambios laborales: lo ven la persona y los administradores. */
+  protected readonly changes = signal<ProfileChange[] | null>(null);
+  protected readonly fieldLabel: Record<string, string> = {
+    firstName: 'Nombres', lastName: 'Primer apellido', secondLastName: 'Segundo apellido', email: 'Correo',
+    role: 'Cargo', department: 'Área', managerId: 'Líder', status: 'Estado', location: 'Ubicación',
+    startDate: 'Fecha de ingreso', group: 'Fase', admin: 'Acceso',
+  };
 
   readonly id = input.required<string>();
 
@@ -50,10 +67,28 @@ export class Profile {
   }
 
   protected readonly person = computed(() => this.store.employees.byId(this.id()) ?? null);
+  protected readonly isMe = computed(() => this.access.isMe(this.id()));
+  protected readonly canEdit = computed(() => this.access.canEditProfile(this.id()));
+  protected readonly canGoals = computed(() => this.access.canManageGoalsOf(this.id()));
+  protected readonly role = computed(() => {
+    const p = this.person();
+    return p ? this.access.roleOf(p) : 'member';
+  });
+  protected readonly pawnLook = computed(() => ({ face: defaultFace(this.id()), ...this.person()?.look }));
+  /** Las invitaciones necesitan el servidor: en una demo no hay cuentas que conectar. */
+  protected readonly canInvite = computed(() => !this.org()?.demo && !this.isMe() && !!this.person()?.email);
   protected readonly legal = computed(() => (this.person() ? legalName(this.person()!) : ''));
   protected readonly manager = computed(() => this.store.employees.byId(this.person()?.managerId));
   protected readonly reports = computed(() =>
     this.store.employees.items().filter((e) => e.managerId === this.id()),
+  );
+
+  /** Color del área de la persona, el mismo que tiene en la oficina virtual. */
+  protected readonly pawnColor = computed(() =>
+    areaColor(
+      this.store.employees.items().map((e) => e.department),
+      this.person()?.department ?? '',
+    ),
   );
 
   protected readonly tenure = computed(() => {
@@ -120,9 +155,73 @@ export class Profile {
     this.form().open();
   }
 
-  protected save(draft: PersonDraft): void {
+  protected readonly canSeeHistory = computed(() => this.access.isAdmin() || this.isMe());
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      if (this.canSeeHistory()) void this.loadHistory(id);
+      else this.changes.set(null);
+    });
+  }
+
+  private async loadHistory(id: string): Promise<void> {
+    try {
+      const list = await this.store.history(id);
+      if (id === this.id()) this.changes.set(list);
+    } catch {
+      this.changes.set([]);
+    }
+  }
+
+  protected toggleAdmin(admin: boolean): void {
+    const p = this.person();
+    if (!p) return;
+    // En espacios sin marcas previas, la cuenta original conserva su acceso al marcar a otra persona.
+    const current = this.store.employees.items().filter((e) => this.access.roleOf(e) === 'admin');
+    for (const e of current) if (!e.admin) this.store.employees.update(e.id, { admin: true });
+    if (!admin && current.length <= 1) {
+      this.toast.show('Debe quedar al menos un administrador.', 'danger');
+      return;
+    }
+    this.store.logChanges(p, { admin });
+    this.store.employees.update(p.id, { admin });
+    void this.reloadHistorySoon();
+    this.toast.show(admin ? `${p.firstName} ahora es administrador` : `${p.firstName} ya no es administrador`, 'info');
+  }
+
+  protected async invite(): Promise<void> {
+    this.inviting.set(true);
+    try {
+      const { token, emailed } = await this.store.invite(this.id());
+      this.inviteEmailed.set(!!emailed);
+      const url = `${location.origin}/invitacion/${token}`;
+      this.inviteUrl.set(url);
+      await navigator.clipboard?.writeText(url).catch(() => undefined);
+    } catch {
+      this.toast.show('No se pudo crear la invitación. Revisa tu conexión.', 'danger');
+    } finally {
+      this.inviting.set(false);
+    }
+  }
+
+  protected save(draft: Partial<PersonDraft>): void {
+    const before = this.person();
+    if (before) this.store.logChanges(before, draft);
     this.store.employees.update(this.id(), draft);
     this.toast.show('Perfil actualizado');
+    void this.reloadHistorySoon();
+  }
+
+  /** Con servidor, el historial se registra allá: se relee tras guardar. */
+  private async reloadHistorySoon(): Promise<void> {
+    if (!this.canSeeHistory()) return;
+    await new Promise((r) => setTimeout(r, 900));
+    await this.loadHistory(this.id());
+  }
+
+  protected saveLook(look: PawnLook): void {
+    this.store.employees.update(this.id(), { look });
   }
 
   protected addSkill(): void {

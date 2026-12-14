@@ -8,6 +8,7 @@ import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { Spotlight } from '../../shared/ui/spotlight';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
 import { Employee, EmployeeStatus, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { storage } from '../../core/storage';
@@ -57,6 +58,7 @@ const normalize = (s: string) =>
 export class People {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 

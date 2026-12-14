@@ -54,7 +54,7 @@
   </section>
 
   <section class="bento">
-    @if (tenant.isEnabled('timeoff')) {
+    @if (tenant.isEnabled('timeoff') && canApprove()) {
       <article class="card reveal approvals" hrSpotlight [style.--i]="4">
         <div class="card-title">
           <h2>Por aprobar</h2>

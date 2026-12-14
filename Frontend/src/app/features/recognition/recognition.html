@@ -94,8 +94,8 @@
         </label>
         <label class="field">
           <span>De parte de</span>
-          <select class="select" name="fromId">
-            @for (e of store.employees.items(); track e.id) {
+          <select class="select" name="fromId" [disabled]="!access.isAdmin()">
+            @for (e of access.isAdmin() ? store.employees.items() : access.requestableFor(); track e.id) {
               <option [value]="e.id" [selected]="e.id === store.me()?.id">{{ fullName(e) }}</option>
             }
           </select>

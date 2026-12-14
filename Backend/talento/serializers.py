@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from Inicio.models import Colaborador
-from Inicio.tenancy import OrgPKField
+from Inicio.tenancy import OrgPKField, es_admin, es_lider_de, es_yo
 
 from .models import (
     Candidato,
@@ -73,10 +73,23 @@ class SolicitudAusenciaSerializer(BaseSerializer):
     reason = serializers.CharField(source="motivo", required=False, allow_blank=True)
     status = serializers.ChoiceField(source="estado", choices=SolicitudAusencia.Estado.choices, required=False)
     createdAt = serializers.DateTimeField(source="creado")
+    decidedBy = serializers.PrimaryKeyRelatedField(source="decidido_por", read_only=True)
+    decidedAt = serializers.DateTimeField(source="decidido", read_only=True)
 
     class Meta:
         model = SolicitudAusencia
-        fields = ["id", "employeeId", "policyId", "from", "to", "days", "reason", "status", "createdAt"]
+        fields = ["id", "employeeId", "policyId", "from", "to", "days", "reason", "status", "createdAt", "decidedBy", "decidedAt"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Las fechas se ven en el calendario del equipo; el motivo es privado:
+        # solo lo ven la persona, su líder y los administradores.
+        request = self.context.get("request")
+        if request and not (
+            es_admin(request) or es_yo(request, instance.colaborador) or es_lider_de(request, instance.colaborador)
+        ):
+            data["reason"] = ""
+        return data
 
     def validate(self, attrs):
         desde = attrs.get("desde", getattr(self.instance, "desde", None))

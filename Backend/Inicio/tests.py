@@ -41,7 +41,7 @@ class AutenticacionTests(APITestCase):
     def test_registro_y_login_devuelven_token(self):
         res = self.client.post(
             "/api/auth/register/",
-            {"name": "Meli", "email": "Meli@Ejemplo.co", "password": "una-clave-segura-123"},
+            {"name": "Meli", "email": "Meli@Ejemplo.co", "password": "una-clave-segura-123", "acceptPrivacy": True},
             format="json",
         )
         self.assertEqual(res.status_code, 201)
@@ -61,7 +61,7 @@ class AutenticacionTests(APITestCase):
 
     def test_registro_rechaza_clave_debil(self):
         res = self.client.post(
-            "/api/auth/register/", {"name": "X", "email": "x@ejemplo.co", "password": "12345678"}, format="json"
+            "/api/auth/register/", {"name": "X", "email": "x@ejemplo.co", "password": "12345678", "acceptPrivacy": True}, format="json"
         )
         self.assertEqual(res.status_code, 400)
 
@@ -79,6 +79,20 @@ class MultiempresaTests(APITestCase):
         self.assertEqual(org.marca["primary"], "#772bfc")
         self.assertEqual(set(org.roles.values_list("nombre", flat=True)), {"Administrador", "Líder", "Colaborador"})
         self.assertTrue(Membresia.objects.get(usuario=self.admin, organizacion=org).rol.es_administrador)
+
+    def test_ficha_de_la_oficina_se_guarda_y_valida(self):
+        res = self.client.post("/api/employees/", persona(), format="json", **self.headers)
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(res.data["look"], {})
+        pk = res.data["id"]
+
+        look = {"face": "guino", "glasses": "redondas", "hat": "lana", "hatColor": "#f59e0b"}
+        res = self.client.patch(f"/api/employees/{pk}/", {"look": look}, format="json", **self.headers)
+        self.assertEqual(res.status_code, 200, res.data)
+        self.assertEqual(Colaborador.objects.get(pk=pk).ficha, look)
+
+        res = self.client.patch(f"/api/employees/{pk}/", {"look": {"face": "x" * 40}}, format="json", **self.headers)
+        self.assertEqual(res.status_code, 400)
 
     def test_crud_de_colaborador_con_campos_en_camel_case(self):
         res = self.client.post("/api/employees/", persona(), format="json", **self.headers)

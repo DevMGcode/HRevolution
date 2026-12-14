@@ -39,6 +39,32 @@ function markLegacyDemo(t: TenantConfig): TenantConfig {
   return { ...t, demo: sample >= 5 };
 }
 
+/** Nombres de las empresas de ejemplo que cambiaron: [nombre y slug anteriores, nombre y slug nuevos]. */
+const RENAMED_DEMOS: [string, string, string, string][] = [['Nébula Labs', 'nebula-labs', 'Prisma Digital', 'prisma-digital']];
+
+/**
+ * Las demos creadas con un nombre de ejemplo antiguo toman el nombre nuevo en
+ * todas partes: nombre, lema, textos de ejemplo (comunicados, metas, cursos) y
+ * correos del directorio (nombre@<slug>.co). Solo toca espacios de prueba.
+ */
+export function renameLegacyDemo(t: TenantConfig): TenantConfig {
+  if (!t.demo) return t;
+  const raw = JSON.stringify(t);
+  const hit = RENAMED_DEMOS.find(([oldName, oldSlug]) => raw.includes(oldName) || t.slug === oldSlug);
+  if (!hit) return t;
+  const [oldName, oldSlug, name, slug] = hit;
+  const swap = (text: string) => text.split(oldName).join(name).split(`@${oldSlug}.co`).join(`@${slug}.co`);
+  for (const key of storage.keys(`hrv.data.${t.id}.`)) {
+    const data = storage.get<unknown>(key, null);
+    if (data === null) continue;
+    const before = JSON.stringify(data);
+    const after = swap(before);
+    if (after !== before) storage.set(key, JSON.parse(after));
+  }
+  const renamed = JSON.parse(swap(raw)) as TenantConfig;
+  return { ...renamed, slug: renamed.slug === oldSlug ? slug : renamed.slug };
+}
+
 export interface NewTenantInput {
   name: string;
   industry: IndustryId;
@@ -62,7 +88,7 @@ export interface NewTenantInput {
 export class TenantService {
   private readonly document = inject(DOCUMENT);
 
-  readonly tenants = signal<TenantConfig[]>(storage.get<TenantConfig[]>(TENANTS_KEY, []).map(migrateTenant).map(markLegacyDemo));
+  readonly tenants = signal<TenantConfig[]>(storage.get<TenantConfig[]>(TENANTS_KEY, []).map(migrateTenant).map(markLegacyDemo).map(renameLegacyDemo));
   /** Cuenta con sesión iniciada (correo en minúsculas) o null si no hay sesión. */
   readonly account = signal<string | null>(storage.get<{ email?: string } | null>(USER_KEY, null)?.email?.trim().toLowerCase() ?? null);
   /**

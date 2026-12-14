@@ -9,6 +9,8 @@ export interface SyncContext {
   apiUrl: () => string;
   tenantSlug: () => string | null;
   token: () => string | null;
+  /** El servidor rechazó un cambio (p. ej. por permisos): se avisa y se restaura su versión. */
+  onRejected?: (message: string) => void;
 }
 
 /**
@@ -113,6 +115,14 @@ export class Collection<T extends Entity> {
     return headers;
   }
 
+  /** Cambios propios que aún se están guardando en el servidor. */
+  private saving = 0;
+
+  /** Vuelve a pedir los datos al servidor (si hay uno conectado y nada propio se está guardando). */
+  refresh(): void {
+    if (this.saving === 0) this.pull();
+  }
+
   private pull(): void {
     const headers = this.headers();
     if (!headers) return;
@@ -133,8 +143,19 @@ export class Collection<T extends Entity> {
   private request(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): void {
     const headers = this.headers();
     if (!headers) return;
+    this.saving++;
+    const done = () => (this.saving = Math.max(0, this.saving - 1));
     this.sync.http.request(method, `${this.sync.apiUrl()}/${path}`, { body, headers }).subscribe({
-      error: (err) => console.warn(`[HRevolution] No se pudo sincronizar ${method} ${path}`, err),
+      next: done,
+      error: (err: { status?: number; error?: { detail?: string } }) => {
+        done();
+        console.warn(`[HRevolution] No se pudo sincronizar ${method} ${path}`, err);
+        if (err.status === 403 || err.status === 400) {
+          this.version++;
+          this.pull();
+          this.sync.onRejected?.(err.error?.detail ?? 'No se pudo guardar el cambio.');
+        }
+      },
     });
   }
 }

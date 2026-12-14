@@ -1,6 +1,7 @@
 import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
 import { CompanyDocument, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
@@ -25,6 +26,7 @@ const CATEGORIES = ['Políticas', 'Cumplimiento', 'Procedimientos', 'Recursos', 
 export class Documents {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
   private readonly toast = inject(ToastService);
 
   protected readonly categories = CATEGORIES;

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
 import { Announcement, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
@@ -22,6 +23,7 @@ import { REACTIONS } from '../recognition/recognition';
         </div>
       </header>
 
+      @if (access.canPublish()) {
       <form class="composer card" (submit)="$event.preventDefault(); publish()">
         <hr-avatar [name]="meName()" [size]="40" />
         <div class="composer-body">
@@ -33,6 +35,7 @@ import { REACTIONS } from '../recognition/recognition';
           </div>
         </div>
       </form>
+      }
 
       @for (a of feed(); track a.id) {
         <article class="post card" [class.is-pinned]="a.pinned">
@@ -45,10 +48,12 @@ import { REACTIONS } from '../recognition/recognition';
             @if (a.pinned) {
               <span class="badge brand"><hr-icon name="pin2" [size]="12" /> Fijado</span>
             }
+            @if (access.canPublish()) {
             <div class="post-actions">
               <button type="button" class="btn ghost icon sm" (click)="togglePin(a)" [attr.aria-label]="a.pinned ? 'Desfijar' : 'Fijar'"><hr-icon name="pin2" [size]="14" /></button>
               <button type="button" class="btn ghost icon sm" (click)="remove(a)" aria-label="Eliminar"><hr-icon name="trash" [size]="14" /></button>
             </div>
+            }
           </header>
           <h2>{{ a.title }}</h2>
           <p>{{ a.body }}</p>
@@ -186,6 +191,7 @@ import { REACTIONS } from '../recognition/recognition';
 export class Announcements {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
   private readonly toast = inject(ToastService);
 
   protected readonly reactions = REACTIONS;

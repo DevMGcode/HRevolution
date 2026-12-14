@@ -5,6 +5,7 @@ import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
 import { LeaveRequest, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { Avatar } from '../../shared/ui/avatar';
@@ -22,6 +23,9 @@ import { ToastService } from '../../shared/ui/toast.service';
 export class Dashboard {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
+  /** Solo quien decide ausencias (líder o administrador) ve la bandeja de aprobación. */
+  protected readonly canApprove = computed(() => this.access.isAdmin() || this.access.hasTeam());
   private readonly toast = inject(ToastService);
 
   protected readonly fullName = fullName;
@@ -48,11 +52,11 @@ export class Dashboard {
       const onboarding = this.store.employees.items().filter((e) => e.status === 'onboarding').length;
       out.push({ label: t.employees, value: this.store.employees.count(), icon: 'users', link: '/app/personas', hint: onboarding ? `${onboarding} en proceso de ingreso` : 'Directorio completo' });
     }
-    if (this.tenant.isEnabled('recruitment')) {
+    if (this.tenant.isEnabled('recruitment') && this.access.canRecruit()) {
       const open = this.store.jobs.items().filter((j) => j.status === 'open').length;
       out.push({ label: 'Vacantes abiertas', value: open, icon: 'briefcase', link: '/app/reclutamiento', hint: `${this.store.candidates.count()} candidatos en proceso` });
     }
-    if (this.tenant.isEnabled('timeoff')) {
+    if (this.tenant.isEnabled('timeoff') && this.canApprove()) {
       out.push({ label: 'Solicitudes pendientes', value: this.pending().length, icon: 'calendar', link: '/app/ausencias', hint: `${this.store.onLeaveToday().length} fuera hoy` });
     }
     if (this.tenant.isEnabled('recognition')) {
@@ -61,9 +65,8 @@ export class Dashboard {
     return out;
   });
 
-  protected readonly pending = computed(() =>
-    this.store.leaves.items().filter((l) => l.status === 'pending'),
-  );
+  /** Solicitudes que esta persona puede decidir: las de su equipo, o todas si administra. */
+  protected readonly pending = computed(() => this.store.leaves.items().filter((l) => this.access.canDecide(l)));
 
   protected readonly byDepartment = computed(() => {
     const counts = new Map<string, number>();

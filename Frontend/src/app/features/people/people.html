@@ -5,9 +5,11 @@
       <h1>{{ terms().employees }}</h1>
       <p>{{ store.employees.count() }} {{ store.employees.count() === 1 ? 'persona hace' : 'personas hacen' }} parte de {{ tenant.current()?.name }}.</p>
     </div>
-    <div class="page-actions">
-      <button type="button" class="btn primary" (click)="openNew()"><hr-icon name="user-plus" [size]="16" /> Agregar</button>
-    </div>
+    @if (access.canManagePeople()) {
+      <div class="page-actions">
+        <button type="button" class="btn primary" (click)="openNew()"><hr-icon name="user-plus" [size]="16" /> Agregar</button>
+      </div>
+    }
   </header>
 
   <div class="toolbar">
@@ -37,7 +39,9 @@
   @if (filtered().length === 0) {
     @if (store.employees.count() === 0) {
       <hr-empty icon="users" [title]="'Aún no hay ' + terms().employees.toLowerCase()" message="Agrega a la primera persona del equipo para empezar a construir tu directorio.">
-        <button type="button" class="btn primary" (click)="openNew()"><hr-icon name="user-plus" [size]="16" /> Agregar persona</button>
+        @if (access.canManagePeople()) {
+          <button type="button" class="btn primary" (click)="openNew()"><hr-icon name="user-plus" [size]="16" /> Agregar persona</button>
+        }
       </hr-empty>
     } @else {
       <hr-empty icon="search" title="Sin coincidencias" message="Prueba con otro nombre, cargo o quita los filtros." />

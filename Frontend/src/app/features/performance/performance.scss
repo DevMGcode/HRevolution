@@ -168,12 +168,14 @@
     grid-template-columns: 1fr;
   }
 
+  /* En celular, el control de avance baja a su propia fila a todo lo ancho. */
   .krs li {
-    grid-template-columns: 1fr 42px;
+    grid-template-columns: minmax(0, 1fr) 42px;
 
-    input {
+    mat-slider {
       grid-column: 1 / -1;
       grid-row: 2;
+      min-width: 0;
     }
   }
 }

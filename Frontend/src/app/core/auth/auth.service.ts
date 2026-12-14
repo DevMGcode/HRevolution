@@ -14,6 +14,14 @@ export interface SessionUser {
   email: string;
 }
 
+export interface InvitationInfo {
+  organization: string;
+  person: string;
+  email: string;
+  accepted: boolean;
+  expired: boolean;
+}
+
 interface AuthResponse {
   token: string;
   user: SessionUser;
@@ -52,9 +60,59 @@ export class AuthService {
       return;
     }
     const res = await firstValueFrom(
-      this.http.post<AuthResponse>(`${this.config.apiUrl}/auth/register/`, { name, email, password }),
+      // La pantalla de registro solo deja continuar con la casilla de la política marcada.
+      this.http.post<AuthResponse>(`${this.config.apiUrl}/auth/register/`, { name, email, password, acceptPrivacy: true }),
     );
     this.applySession(res);
+  }
+
+  /**
+   * Si el servidor puede enviar correos. Mientras no haya un proveedor
+   * configurado, la app no ofrece "¿Olvidaste tu contraseña?".
+   */
+  readonly canEmail = signal(false);
+  private emailChecked = false;
+
+  /** Pregunta una sola vez al servidor si puede enviar correos. */
+  async checkEmail(): Promise<void> {
+    if (this.emailChecked || !this.remote()) return;
+    this.emailChecked = true;
+    try {
+      const res = await firstValueFrom(this.http.get<{ email?: boolean }>(`${this.config.apiUrl}/health/`));
+      this.canEmail.set(res.email === true);
+    } catch {
+      this.emailChecked = false;
+    }
+  }
+
+  /** Envía el enlace para crear una contraseña nueva (responde igual exista o no la cuenta). */
+  async requestPasswordReset(email: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${this.config.apiUrl}/auth/password-reset/`, { email }));
+  }
+
+  /** Cambia la contraseña con el enlace del correo y abre la sesión. */
+  async resetPassword(uid: string, token: string, password: string): Promise<void> {
+    const res = await firstValueFrom(
+      this.http.post<AuthResponse>(`${this.config.apiUrl}/auth/password-reset/confirm/`, { uid, token, password }),
+    );
+    this.applySession(res);
+  }
+
+  /** Datos personales de la cuenta (derecho de acceso, Ley 1581). */
+  exportMyData(): Promise<unknown> {
+    return firstValueFrom(this.http.get(`${this.config.apiUrl}/auth/account/`, { headers: this.authHeaders() }));
+  }
+
+  /** Borra la cuenta (pide la contraseña) y cierra la sesión. */
+  async deleteAccount(password: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete(`${this.config.apiUrl}/auth/account/`, { headers: this.authHeaders(), body: { password } }),
+    );
+    this.logout();
+  }
+
+  private authHeaders(): HttpHeaders {
+    return new HttpHeaders({ Authorization: `Token ${storage.get<string | null>(TOKEN_KEY, null)}` });
   }
 
   /** Registra en el servidor la organización creada en el asistente. */
@@ -63,6 +121,22 @@ export class AuthService {
     if (!this.remote() || !token) return;
     const headers = new HttpHeaders({ Authorization: `Token ${token}` });
     await firstValueFrom(this.http.post(`${this.config.apiUrl}/organizations/`, org, { headers }));
+  }
+
+  /** Datos públicos de una invitación (a qué organización y para qué correo). */
+  getInvitation(token: string): Promise<InvitationInfo> {
+    return firstValueFrom(this.http.get<InvitationInfo>(`${this.config.apiUrl}/invitations/${encodeURIComponent(token)}/`));
+  }
+
+  /** Conecta la cuenta con su persona en la organización y abre ese espacio. */
+  async acceptInvitation(token: string, organizationName: string): Promise<void> {
+    const headers = new HttpHeaders({ Authorization: `Token ${storage.get<string | null>(TOKEN_KEY, null)}` });
+    const res = await firstValueFrom(
+      this.http.post<AuthResponse>(`${this.config.apiUrl}/invitations/${encodeURIComponent(token)}/accept/`, {}, { headers }),
+    );
+    this.applySession(res);
+    const joined = this.tenant.tenants().find((t) => !t.demo && t.name === organizationName);
+    if (joined) this.tenant.switchTo(joined.id);
   }
 
   logout(): void {

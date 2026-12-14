@@ -28,7 +28,7 @@
     <div class="card-title"><h2>Próximas dos semanas</h2></div>
     <div class="days">
       @for (d of upcoming(); track d.iso) {
-        <div class="day" [class.weekend]="d.weekend" [class.today]="$first">
+        <div class="day" [class.weekend]="d.weekend" [class.today]="$first" [attr.title]="d.holiday ? 'Festivo' : null">
           <small>{{ d.weekday }}</small>
           <b>{{ d.day }}</b>
           <div class="who">
@@ -44,6 +44,10 @@
     </div>
   </section>
 
+  <p class="scope-note muted small">
+    <hr-icon name="shield" [size]="14" /> {{ scopeNote() }}
+  </p>
+
   <nav mat-tab-nav-bar [tabPanel]="leavePanel" mat-stretch-tabs="false" aria-label="Filtrar solicitudes">
     @for (t of [['pending', 'Pendientes'], ['approved', 'Aprobadas'], ['rejected', 'Rechazadas'], ['all', 'Todas']]; track t[0]) {
       <a mat-tab-link [active]="filter() === t[0]" (click)="filter.set($any(t[0]))">
@@ -54,25 +58,32 @@
   <mat-tab-nav-panel #leavePanel>
 
   @for (l of list(); track l.id) {
-    <article class="request" [hrSwipe]="l.status === 'pending'" (swipeRight)="decide(l, 'approved')" (swipeLeft)="decide(l, 'rejected')">
+    <article class="request" [class.mine]="access.isMe(l.employeeId)" [hrSwipe]="access.canDecide(l)" (swipeRight)="decide(l, 'approved')" (swipeLeft)="decide(l, 'rejected')">
       <a [routerLink]="['/app/personas', l.employeeId]"><hr-avatar [name]="store.nameOf(l.employeeId)" [size]="42" /></a>
       <div class="req-main">
-        <strong>{{ store.nameOf(l.employeeId) }}</strong>
+        <strong>{{ store.nameOf(l.employeeId) }}@if (access.isMe(l.employeeId)) { <small class="you">(tú)</small>}</strong>
         <span class="req-meta">
           <span class="tag" [style.--c]="policy(l.policyId)?.color">{{ policy(l.policyId)?.name ?? 'Ausencia' }}</span>
           {{ l.from | shortDate }} → {{ l.to | shortDate }} · {{ l.days }} {{ l.days === 1 ? 'día hábil' : 'días hábiles' }}
         </span>
-        @if (l.reason) {
+        @if (l.reason && access.canSeeLeaveDetails(l)) {
           <p class="reason">“{{ l.reason }}”</p>
         }
       </div>
-      @if (l.status === 'pending') {
+      @if (access.canDecide(l)) {
         <div class="req-actions">
           <button type="button" class="btn sm" (click)="decide(l, 'rejected')">Rechazar</button>
           <button type="button" class="btn sm primary" (click)="decide(l, 'approved')"><hr-icon name="check" [size]="14" /> Aprobar</button>
         </div>
+      } @else if (access.canWithdraw(l)) {
+        <div class="req-actions">
+          <span class="badge warning">Esperando a {{ approverName() }}</span>
+          <button type="button" class="btn sm ghost" (click)="withdraw(l)">Retirar</button>
+        </div>
+      } @else if (l.status === 'pending') {
+        <span class="badge warning">Pendiente</span>
       } @else {
-        <span [class]="'badge ' + status[l.status].tone">{{ status[l.status].label }}</span>
+        <span [class]="'badge ' + status[l.status].tone" [title]="l.decidedAt ? (l.decidedAt | relativeTime) : ''">{{ decision(l) }}</span>
       }
     </article>
   } @empty {
@@ -90,8 +101,8 @@
     <div class="sheet-body">
       <label class="field">
         <span>¿Para quién?</span>
-        <select class="select" name="employeeId" required>
-          @for (e of store.employees.items(); track e.id) {
+        <select class="select" name="employeeId" required [disabled]="!access.isAdmin()">
+          @for (e of access.requestableFor(); track e.id) {
             <option [value]="e.id" [selected]="e.id === store.me()?.id">{{ fullName(e) }}</option>
           }
         </select>

@@ -1,9 +1,12 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { AppConfigService } from '../config/app-config';
-import { storage } from '../storage';
+import { storage, uid } from '../storage';
+import { localIsoDate } from '../dates';
 import { TenantService } from '../tenant/tenant.service';
+import { ToastService } from '../../shared/ui/toast.service';
 import { Collection, SyncContext } from './collection';
 import {
   Announcement,
@@ -16,17 +19,27 @@ import {
   Kudos,
   LeaveRequest,
   Objective,
+  ProfileChange,
   fullName,
 } from './models';
 import { buildDemoData } from './seed';
 
 const TOKEN_KEY = 'hrv.token';
+/** Datos laborales que quedan en el historial (los mismos que audita el API). */
+const AUDITED_FIELDS = [
+  'firstName', 'lastName', 'secondLastName', 'email', 'role', 'department',
+  'managerId', 'status', 'location', 'startDate', 'group', 'admin',
+] as const;
+const STATUS_TEXT: Record<Employee['status'], string> = { active: 'Activo', onboarding: 'En ingreso', leave: 'De licencia' };
+/** Cada cuánto se refrescan los datos del servidor con la pestaña abierta. */
+const AUTO_REFRESH_MS = 2.5 * 60_000;
 
 @Injectable({ providedIn: 'root' })
 export class HrStore {
   private readonly tenant = inject(TenantService);
   private readonly config = inject(AppConfigService);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
 
   private readonly sync: SyncContext = {
     http: inject(HttpClient),
@@ -37,6 +50,7 @@ export class HrStore {
       return t && !t.demo && t.id !== this.tenant.pendingPublish() ? t.slug : null;
     },
     token: () => storage.get<string | null>(TOKEN_KEY, null),
+    onRejected: (message) => this.toast.show(message, 'danger'),
   };
 
   readonly employees = new Collection<Employee>('employees', this.sync);
@@ -89,7 +103,7 @@ export class HrStore {
   });
 
   readonly onLeaveToday = computed(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localIsoDate();
     return this.leaves
       .items()
       .filter((l) => l.status === 'approved' && l.from <= today && l.to >= today)
@@ -100,11 +114,10 @@ export class HrStore {
   constructor() {
     effect(() => {
       const id = this.tenant.current()?.id ?? null;
-      untracked(() => {
-        this.ensureLoaded(id);
-        this.meId.set(id ? storage.get<string | null>(`hrv.me.${id}`, null) : null);
-      });
+      untracked(() => this.prepare(id));
     });
+
+    this.startAutoRefresh();
 
     // Quien inicia sesión hace parte del equipo: si su correo no está en el
     // directorio de este espacio, se agrega una vez. Se espera a que el
@@ -157,12 +170,103 @@ export class HrStore {
     for (const c of this.all) if (c.loadedFor !== id) c.load(id);
   }
 
+  /**
+   * Con servidor conectado, los datos se vuelven a pedir cada pocos minutos
+   * mientras la pestaña está a la vista, y al volver a ella. Así los avisos
+   * (una solicitud nueva, una aprobación) llegan sin recargar.
+   */
+  private startAutoRefresh(): void {
+    if (typeof document === 'undefined') return;
+    let last = Date.now();
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || !this.sync.tenantSlug()) return;
+      last = Date.now();
+      for (const c of this.all) c.refresh();
+    };
+    setInterval(refresh, AUTO_REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (Date.now() - last > 60_000) refresh();
+    });
+  }
+
+  /**
+   * Deja listos los datos y la persona de la organización actual. Los guards
+   * de ruta lo llaman antes de decidir por rol, porque corren antes que los efectos.
+   */
+  prepare(id: string | null = this.tenant.current()?.id ?? null): void {
+    this.ensureLoaded(id);
+    this.meId.set(id ? storage.get<string | null>(`hrv.me.${id}`, null) : null);
+  }
+
   /** Define qué persona del directorio es quien usa la app. */
   setMe(employeeId: string): void {
     const tenantId = this.tenant.current()?.id;
     if (!tenantId) return;
     storage.set(`hrv.me.${tenantId}`, employeeId);
     this.meId.set(employeeId);
+  }
+
+  /** Historial de cambios laborales de una persona (lo más reciente primero). */
+  async history(employeeId: string): Promise<ProfileChange[]> {
+    const slug = this.sync.tenantSlug();
+    if (!slug) return this.localHistory().filter((c) => c.employeeId === employeeId);
+    const headers = new HttpHeaders({ 'X-Organization': slug, Authorization: `Token ${this.sync.token()}` });
+    return firstValueFrom(
+      this.sync.http.get<ProfileChange[]>(`${this.sync.apiUrl()}/employees/${employeeId}/history/`, { headers }),
+    );
+  }
+
+  /**
+   * Sin servidor (demo), el historial se arma aquí al guardar. Con servidor
+   * lo registra el API, que es la fuente confiable.
+   */
+  logChanges(before: Employee, patch: Partial<Employee>): void {
+    if (this.sync.tenantSlug()) return;
+    const me = this.me();
+    const by = me ? fullName(me) : 'Administrador';
+    const at = new Date().toISOString();
+    const label = (field: string, value: unknown): string => {
+      if (field === 'managerId') return value ? fullName(this.employees.byId(value as string)) : '';
+      if (field === 'admin') return value ? 'Administrador' : 'Sin acceso de administrador';
+      if (field === 'status') return STATUS_TEXT[value as Employee['status']] ?? String(value ?? '');
+      return String(value ?? '');
+    };
+    const changes = AUDITED_FIELDS.filter((f) => f in patch && label(f, patch[f]) !== label(f, before[f])).map((f) => ({
+      id: uid(),
+      employeeId: before.id,
+      field: f,
+      from: label(f, before[f]),
+      to: label(f, patch[f]),
+      by,
+      at,
+    }));
+    if (!changes.length) return;
+    const key = this.historyKey();
+    if (key) storage.set(key, [...changes, ...this.localHistory()].slice(0, 500));
+  }
+
+  private historyKey(): string | null {
+    const id = this.tenant.current()?.id;
+    return id ? `hrv.data.${id}.history` : null;
+  }
+
+  private localHistory(): (ProfileChange & { employeeId: string })[] {
+    const key = this.historyKey();
+    return key ? storage.get<(ProfileChange & { employeeId: string })[]>(key, []) : [];
+  }
+
+  /** Crea (o reutiliza) la invitación para conectar a una persona con su cuenta. Solo administradores. */
+  invite(employeeId: string): Promise<{ token: string; email: string; expiresAt: string; alreadyMember: boolean; emailed?: boolean }> {
+    const slug = this.sync.tenantSlug();
+    if (!slug) return Promise.reject(new Error('Las invitaciones necesitan un espacio conectado al servidor.'));
+    const headers = new HttpHeaders({ 'X-Organization': slug, Authorization: `Token ${this.sync.token()}` });
+    return firstValueFrom(
+      this.sync.http.post<{ token: string; email: string; expiresAt: string; alreadyMember: boolean; emailed?: boolean }>(
+        `${this.sync.apiUrl()}/employees/${employeeId}/invite/`,
+        {},
+        { headers },
+      ),
+    );
   }
 
   nameOf(id: string | null | undefined): string {

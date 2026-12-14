@@ -13,17 +13,20 @@
           } @else {
             <hr-avatar [name]="fullName(p)" [size]="136" />
           }
-          <label class="photo-edit" title="Cambiar foto">
-            <hr-icon name="upload" [size]="16" />
-            <span class="sr-only">Cambiar foto</span>
-            <input type="file" accept="image/*" class="sr-only" (change)="onPhoto($event)" />
-          </label>
+          @if (canEdit()) {
+            <label class="photo-edit" title="Cambiar foto">
+              <hr-icon name="upload" [size]="16" />
+              <span class="sr-only">Cambiar foto</span>
+              <input type="file" accept="image/*" class="sr-only" (change)="onPhoto($event)" />
+            </label>
+          }
         </div>
 
         <h1 [style.view-transition-name]="morphName('person-name')">{{ legal() }}</h1>
         <p class="dept">{{ p.department }} · {{ p.location }}</p>
 
         <ul class="facts">
+          <li><span>Acceso</span><b class="badge" [class.brand]="role() !== 'member'">{{ roleLabel[role()] }}</b></li>
           <li><span>Estado</span><b [class]="'badge ' + status[p.status].tone">{{ status[p.status].label }}</b></li>
           @if (p.group) {
             <li><span>Fase</span><b>{{ p.group }}</b></li>
@@ -49,13 +52,64 @@
           }
         </div>
 
-        <div class="card-actions">
-          <button type="button" class="btn primary" (click)="edit()"><hr-icon name="settings" [size]="16" /> Editar perfil</button>
-          <button type="button" class="btn ghost danger icon" (click)="remove()" aria-label="Eliminar"><hr-icon name="trash" [size]="16" /></button>
-        </div>
+        @if (canEdit()) {
+          <div class="card-actions">
+            <button type="button" class="btn primary" (click)="edit()"><hr-icon name="settings" [size]="16" /> {{ isMe() ? 'Editar mis datos' : 'Editar perfil' }}</button>
+            @if (access.isAdmin() && !isMe()) {
+              <button type="button" class="btn ghost danger icon" (click)="remove()" aria-label="Eliminar"><hr-icon name="trash" [size]="16" /></button>
+            }
+          </div>
+        }
       </section>
 
       <div class="cards">
+        @if (access.isAdmin()) {
+          <section class="card wide access-card">
+            <div class="card-title"><h2>Acceso a {{ org()?.name }}</h2><span class="badge brand">{{ roleLabel[role()] }}</span></div>
+            <p class="muted small">{{ roleHint[role()] }}@if (role() !== 'admin' && reports().length) { Es líder porque tiene {{ reports().length }} {{ reports().length === 1 ? 'persona' : 'personas' }} a cargo.}</p>
+            <div class="row-actions">
+              <label class="switch-row">
+                <input type="checkbox" [checked]="role() === 'admin'" (change)="toggleAdmin($any($event.target).checked)" [disabled]="isMe()" />
+                <span>Administrador de la organización</span>
+              </label>
+              @if (canInvite()) {
+                <button type="button" class="btn sm" (click)="invite()" [disabled]="inviting()"><hr-icon name="mail" [size]="14" /> {{ inviteUrl() ? 'Copiar enlace de nuevo' : 'Invitar a su cuenta' }}</button>
+              }
+            </div>
+            @if (isMe()) {
+              <p class="muted small">No puedes quitarte tu propio acceso de administrador: pídeselo a otro administrador.</p>
+            }
+            @if (inviteUrl(); as url) {
+              <p class="invite-link">
+                <hr-icon name="check" [size]="14" />
+                @if (inviteEmailed()) {
+                  Enviamos la invitación a <b>{{ p.email }}</b> y copiamos el enlace por si quieres compartirlo también.
+                } @else {
+                  Enlace copiado. Compártelo con {{ p.firstName }}: debe entrar con <b>{{ p.email }}</b>.
+                }
+                Vence en 14 días.<br /><code>{{ url }}</code>
+              </p>
+            }
+          </section>
+        }
+
+        <!-- Ficha de la oficina virtual -->
+        <section class="card wide">
+          <div class="card-title">
+            <h2>Ficha en la oficina</h2>
+            <a class="btn sm ghost" routerLink="/app/oficina">Ver oficina</a>
+          </div>
+          @if (canEdit()) {
+            <p class="muted small pawn-hint">Así aparece {{ isMe() ? 'tu ficha' : p.firstName }} en la oficina virtual. Los cambios se guardan al instante.</p>
+            <hr-pawn-editor [personId]="p.id" [name]="fullName(p)" [color]="pawnColor()" [look]="p.look" (lookChange)="saveLook($event)" />
+          } @else {
+            <div class="pawn-readonly">
+              <hr-pawn [color]="pawnColor()" [look]="pawnLook()" [size]="88" [name]="fullName(p)" />
+              <p class="muted small">Así aparece {{ p.firstName }} en la oficina virtual. Cada persona elige su propia ficha.</p>
+            </div>
+          }
+        </section>
+
         <!-- Habilidades -->
         <section class="card bordered">
           <div class="card-title"><h2>Habilidades</h2><span class="badge brand">{{ p.skills.length }}</span></div>
@@ -63,14 +117,18 @@
             @for (s of p.skills; track s) {
               <span class="skill">
                 {{ s }}
-                <button type="button" (click)="removeSkill(s)" [attr.aria-label]="'Quitar ' + s"><hr-icon name="x" [size]="12" /></button>
+                @if (canEdit()) {
+                  <button type="button" (click)="removeSkill(s)" [attr.aria-label]="'Quitar ' + s"><hr-icon name="x" [size]="12" /></button>
+                }
               </span>
             }
           </div>
+          @if (canEdit()) {
           <form class="inline-add" (submit)="$event.preventDefault(); addSkill()">
             <input class="input" [value]="newSkill()" (input)="newSkill.set($any($event.target).value)" placeholder="Agregar habilidad…" aria-label="Nueva habilidad" />
             <button type="submit" class="btn icon" aria-label="Agregar habilidad"><hr-icon name="plus" [size]="16" /></button>
           </form>
+          }
         </section>
 
         <!-- Metas -->
@@ -91,10 +149,12 @@
           } @empty {
             <p class="muted small">Aún no tiene metas registradas.</p>
           }
+          @if (canGoals()) {
           <form class="inline-add" (submit)="$event.preventDefault(); addGoal()">
             <input class="input" [value]="newGoal()" (input)="newGoal.set($any($event.target).value)" placeholder="Nueva meta…" aria-label="Nueva meta" />
             <button type="submit" class="btn icon" aria-label="Agregar meta"><hr-icon name="plus" [size]="16" /></button>
           </form>
+          }
         </section>
 
         <section class="card">
@@ -165,6 +225,27 @@
           </section>
         }
 
+        @if (canSeeHistory() && changes(); as list) {
+          <section class="card wide history-card">
+            <div class="card-title"><h2>Historial de cambios</h2><span class="badge">{{ list.length }}</span></div>
+            @if (list.length) {
+              <ol class="history">
+                @for (c of list.slice(0, 12); track c.id) {
+                  <li>
+                    <span class="h-field">{{ fieldLabel[c.field] ?? c.field }}</span>
+                    <span class="h-change">
+                      @if (c.from) {<s>{{ c.from }}</s> → }<b>{{ c.to || '(vacío)' }}</b>
+                    </span>
+                    <small>{{ c.by || 'Alguien' }} · {{ c.at | relativeTime }}</small>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="muted small">Aún no hay cambios en cargo, área, líder, estado ni acceso. Cuando un administrador los cambie, quedarán aquí con quién y cuándo.</p>
+            }
+          </section>
+        }
+
         @if (tenant.isEnabled('timeoff') && leaves().length) {
           <section class="card">
             <div class="card-title"><h2>Ausencias</h2></div>
@@ -182,7 +263,7 @@
       </div>
     </div>
 
-    <hr-person-form [person]="p" (saved)="save($event)" />
+    <hr-person-form [person]="p" [personalOnly]="!access.isAdmin()" (saved)="save($event)" (savedPersonal)="save($event)" />
   } @else {
     <hr-empty icon="users" title="No encontramos a esta persona" message="Puede que haya sido eliminada o que el enlace no sea correcto.">
       <a class="btn primary" routerLink="/app/personas">Volver al directorio</a>
