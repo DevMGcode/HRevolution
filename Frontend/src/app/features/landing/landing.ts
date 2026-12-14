@@ -33,7 +33,7 @@ export class Landing {
   protected readonly modules = MODULE_CATALOG;
   protected readonly preview = signal<IndustryPreset>(INDUSTRY_PRESETS[0]);
   protected readonly previewNames: Record<string, string> = {
-    tech: 'Nébula Labs',
+    tech: 'Prisma Digital',
     retail: 'Mercado Vivo',
     health: 'Clínica Andes',
     manufacturing: 'Forja Industrial',

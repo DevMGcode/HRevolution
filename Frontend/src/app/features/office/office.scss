@@ -362,9 +362,10 @@
   cursor: pointer;
   z-index: 1;
 
-  &:focus-visible .head {
+  &:focus-visible hr-pawn {
     outline: 3px solid #fff;
     outline-offset: 2px;
+    border-radius: 14px;
   }
 
   &:hover .figure,
@@ -418,37 +419,11 @@
   }
 }
 
-.head {
+hr-pawn {
   position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 900;
-  color: #fff;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pc) 40%, white), var(--pc) 70%);
-  box-shadow:
-    inset 0 -4px 6px rgb(0 0 0 / 0.2),
-    0 0 0 2px #fff;
   z-index: 1;
-
-  .shades {
-    position: absolute;
-    top: 2px;
-    font-style: normal;
-    font-size: 18px;
-  }
-}
-
-.body {
-  width: 30px;
-  height: 26px;
-  margin-top: -6px;
-  border-radius: 14px 14px 8px 8px;
-  background: linear-gradient(180deg, var(--pc), color-mix(in srgb, var(--pc) 70%, black));
-  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.25);
+  margin-top: -4px;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.25));
 }
 
 .tag {
@@ -652,18 +627,9 @@
   translate: -50% -70%;
   animation: lift 220ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
 
-  .head {
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font: 800 17px/1 var(--font-display, inherit);
-    color: #fff;
-    background: radial-gradient(circle at 35% 30%, color-mix(in oklch, var(--pc) 55%, #fff), var(--pc));
-    border: 3px solid #fff;
-    box-shadow: 0 18px 30px -8px rgb(0 0 0 / 0.45);
+  .lifted-pawn {
     rotate: -6deg;
+    filter: drop-shadow(0 18px 18px rgb(0 0 0 / 0.45));
   }
 
   small {

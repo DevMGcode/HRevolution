@@ -7,6 +7,7 @@
     </div>
   </header>
 
+  @if (access.isAdmin()) {
   <div class="layout">
     <nav class="tabs" aria-label="Secciones de configuración">
       @for (t of tabs; track t.id) {
@@ -188,4 +189,38 @@
       }
     </section>
   </div>
+  } @else {
+    <div class="layout single">
+      <section class="content">
+        <div class="card notice">
+          <h2>La configuración de la empresa la gestiona un administrador</h2>
+          <p class="muted">Tu rol es {{ roleLabel[access.role()] }}. Si necesitas un cambio en la marca, los módulos o las políticas, pídeselo a un administrador.</p>
+        </div>
+        <div class="card">
+          <h2>Tema</h2>
+          <p class="muted">Preferencia personal de este dispositivo.</p>
+          <div class="theme-grid">
+            @for (t of [['light', 'Claro', 'sun'], ['dark', 'Oscuro', 'moon'], ['system', 'Sistema', 'monitor']]; track t[0]) {
+              <button type="button" class="theme" [class.on]="tenant.prefs().theme === t[0]" (click)="setTheme($any(t[0]))">
+                <span class="theme-preview" [attr.data-mode]="t[0]"><i></i><i></i></span>
+                <span><hr-icon [name]="t[2]" [size]="14" /> {{ t[1] }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (auth.remote() && auth.isLoggedIn()) {
+    <section class="card account-card" aria-labelledby="account-title">
+      <h2 id="account-title">Tu cuenta</h2>
+      <p class="muted">{{ auth.user()?.email }} · Tus derechos sobre tus datos personales (Ley 1581). <a routerLink="/privacidad">Ver política</a></p>
+      <div class="row-actions">
+        <button type="button" class="btn" (click)="downloadMyData()" [disabled]="busy()"><hr-icon name="download" [size]="16" /> Descargar mis datos</button>
+        <button type="button" class="btn danger" (click)="deleteAccount()" [disabled]="busy()"><hr-icon name="trash" [size]="16" /> Borrar mi cuenta</button>
+      </div>
+      <p class="muted small">Borrar la cuenta elimina tu acceso y tus autorizaciones. Tu registro en el directorio de cada empresa lo administra esa empresa.</p>
+    </section>
+  }
 </div>

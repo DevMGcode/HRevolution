@@ -1,4 +1,4 @@
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
@@ -13,11 +13,12 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { AppConfigService } from './core/config/app-config';
+import { serverStatusInterceptor } from './core/config/server-status';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withFetch()),
+    provideHttpClient(withFetch(), withInterceptors([serverStatusInterceptor])),
     provideRouter(
       routes,
       withComponentInputBinding(),

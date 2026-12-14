@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
-import { Employee, fullName } from '../../core/data/models';
+import { Access } from '../../core/auth/access';
+import { Employee, PawnLook, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { ToastService } from '../../shared/ui/toast.service';
 import { haptic } from '../../shared/motion/motion';
+import { AREA_COLORS, Pawn, defaultFace } from '../../shared/ui/pawn';
 
 interface Person {
   id: string;
   name: string;
   first: string;
-  initials: string;
+  look: PawnLook;
   role: string;
   dept: string;
   x: number;
@@ -34,7 +36,6 @@ interface Room {
   beach?: boolean;
 }
 
-const COLORS = ['#8b5cf6', '#06b6d4', '#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#84cc16'];
 const DESK_GAP = 78;
 const COLS = 3;
 
@@ -46,12 +47,14 @@ const COLS = 3;
  */
 @Component({
   selector: 'hr-office',
+  imports: [Pawn],
   templateUrl: './office.html',
   styleUrl: './office.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Office {
   private readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
   private readonly tenant = inject(TenantService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -92,28 +95,45 @@ export class Office {
     return false;
   }
 
+  /**
+   * Ficha elegida por la persona. En vacaciones lleva gafas de sol y en la
+   * semana de su cumpleaños, gorro de fiesta (si no eligió otro gorro).
+   */
+  private lookFor(e: Employee, birthday: boolean, away: boolean): PawnLook {
+    const look: PawnLook = { face: defaultFace(e.id), ...e.look };
+    if (away) look.glasses = 'sol';
+    if (birthday && (!look.hat || look.hat === 'ninguno')) {
+      look.hat = 'fiesta';
+      look.hatColor = '#ec4899';
+    }
+    return look;
+  }
+
   protected readonly scene = computed(() => {
     const people = this.store.employees.items();
     const away = new Set(this.store.onLeaveToday().map((e) => e.id));
     for (const e of people) if (e.status === 'leave') away.add(e.id);
     const depts = [...new Set(people.map((e) => e.department))].sort();
-    const color = (d: string) => COLORS[depts.indexOf(d) % COLORS.length];
+    const color = (d: string) => AREA_COLORS[depts.indexOf(d) % AREA_COLORS.length];
 
-    const toPerson = (e: Employee, i: number): Person => ({
-      id: e.id,
-      name: fullName(e),
-      first: e.firstName,
-      initials: (e.firstName[0] ?? '') + (e.lastName[0] ?? ''),
-      role: e.role,
-      dept: e.department,
-      x: 0,
-      y: 0,
-      color: color(e.department),
-      birthday: this.isBirthdayWeek(e),
-      newcomer: e.status === 'onboarding',
-      away: away.has(e.id),
-      delay: (i * 0.37) % 3,
-    });
+    const toPerson = (e: Employee, i: number): Person => {
+      const birthday = this.isBirthdayWeek(e);
+      return {
+        id: e.id,
+        name: fullName(e),
+        first: e.firstName,
+        look: this.lookFor(e, birthday, away.has(e.id)),
+        role: e.role,
+        dept: e.department,
+        x: 0,
+        y: 0,
+        color: color(e.department),
+        birthday,
+        newcomer: e.status === 'onboarding',
+        away: away.has(e.id),
+        delay: (i * 0.37) % 3,
+      };
+    };
 
     const rooms: Room[] = [];
     const gridCols = Math.max(2, Math.ceil(Math.sqrt(depts.length + 1)));
@@ -222,7 +242,8 @@ export class Office {
       return;
     }
     const pawn = target.closest<HTMLElement>('.pawn');
-    if (pawn) {
+    // Mudar a alguien de sala cambia su área: solo lo hace un administrador.
+    if (pawn && this.access.isAdmin()) {
       const person = this.findPerson(pawn.dataset['id']);
       if (person) {
         // El origen es el área de la persona (también si está en la playa).

@@ -3,6 +3,7 @@ import { celebrate } from '../../shared/motion/motion';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
 import { Kudos, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
@@ -23,6 +24,7 @@ export const REACTIONS = ['🎉', '❤️', '👏', '🙌', '🔥'];
 export class Recognition {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -72,7 +74,8 @@ export class Recognition {
   protected send(form: HTMLFormElement): void {
     const data = new FormData(form);
     const toId = String(data.get('toId') ?? '');
-    const fromId = String(data.get('fromId') ?? '');
+    // Los reconocimientos van a nombre propio (un administrador puede registrar los de otros).
+    const fromId = this.access.isAdmin() ? String(data.get('fromId') ?? '') : (this.access.me()?.id ?? '');
     if (!toId || !this.message().trim()) return;
     if (toId === fromId) {
       this.toast.show('Reconoce a alguien más 😉', 'info');

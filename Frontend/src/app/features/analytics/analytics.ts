@@ -1,4 +1,5 @@
 import { CountUp } from '../../shared/ui/count-up';
+import { localIsoDate } from '../../core/dates';
 import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatMenuModule } from '@angular/material/menu';
@@ -148,7 +149,7 @@ export class Analytics {
     const en = this.store.enrollments.items();
     const mandatory = new Set(this.store.courses.items().filter((c) => c.mandatory).map((c) => c.id));
     const mand = en.filter((e) => mandatory.has(e.courseId));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localIsoDate();
     return {
       completion: en.length ? Math.round((en.filter((e) => e.progress === 100).length / en.length) * 100) : 0,
       compliance: mand.length ? Math.round((mand.filter((e) => e.progress === 100).length / mand.length) * 100) : 100,

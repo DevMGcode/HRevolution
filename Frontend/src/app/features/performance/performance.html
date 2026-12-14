@@ -31,7 +31,9 @@
           <span class="badge brand">{{ scopeLabel(o.scope) }}</span>
           <span class="badge">{{ o.quarter }}</span>
           <span [class]="'badge ' + health(progress(o)).tone">{{ health(progress(o)).label }}</span>
-          <button type="button" class="btn ghost icon sm del" (click)="remove(o)" aria-label="Eliminar objetivo"><hr-icon name="trash" [size]="14" /></button>
+          @if (access.canManageGoalsOf(o.ownerId)) {
+            <button type="button" class="btn ghost icon sm del" (click)="remove(o)" aria-label="Eliminar objetivo"><hr-icon name="trash" [size]="14" /></button>
+          }
         </header>
         <h2>{{ o.title }}</h2>
         <a class="owner" [routerLink]="['/app/personas', o.ownerId]">
@@ -46,7 +48,7 @@
             <li>
               <span>{{ k.title }}</span>
               <mat-slider min="0" max="100" step="5" discrete showTickMarks>
-                <input matSliderThumb [value]="k.progress" (valueChange)="setProgress(o, k.id, $event)" [attr.aria-label]="'Avance de ' + k.title" />
+                <input matSliderThumb [disabled]="!access.canManageGoalsOf(o.ownerId)" [value]="k.progress" (valueChange)="setProgress(o, k.id, $event)" [attr.aria-label]="'Avance de ' + k.title" />
               </mat-slider>
               <b>{{ k.progress }}%</b>
             </li>
@@ -81,8 +83,8 @@
         <label class="field">
           <span>Responsable</span>
           <select class="select" name="ownerId">
-            @for (e of store.employees.items(); track e.id) {
-              <option [value]="e.id">{{ fullName(e) }}</option>
+            @for (e of access.goalOwners(); track e.id) {
+              <option [value]="e.id" [selected]="access.isMe(e.id)">{{ fullName(e) }}</option>
             }
           </select>
         </label>

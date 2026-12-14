@@ -344,3 +344,23 @@ mat-slider {
   margin-left: auto;
   flex-shrink: 0;
 }
+
+.layout.single {
+  grid-template-columns: minmax(0, 720px);
+}
+
+.notice {
+  border-left: 4px solid var(--brand);
+}
+
+.account-card {
+  max-width: 980px;
+  margin-top: 20px;
+  display: grid;
+  gap: 10px;
+
+  a {
+    color: var(--brand);
+    font-weight: 600;
+  }
+}

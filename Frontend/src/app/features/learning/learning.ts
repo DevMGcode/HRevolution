@@ -4,6 +4,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
 import { Course, Enrollment, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { ShortDatePipe } from '../../shared/pipes/relative-time.pipe';
@@ -28,6 +29,7 @@ const CATEGORIES = ['Inducción', 'Cumplimiento', 'Liderazgo', 'Habilidades digi
 export class Learning {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
   private readonly toast = inject(ToastService);
 
   protected readonly categories = CATEGORIES;

@@ -157,6 +157,27 @@ from corsheaders.defaults import default_headers  # noqa: E402
 CORS_ALLOW_HEADERS = (*default_headers, "x-organization")
 
 
+# Correo (restablecer contraseña e invitaciones). Ver Inicio/correo.py.
+# Sin BREVO_API_KEY ni EMAIL_HOST, los correos solo se escriben en el log.
+FRONTEND_URL = os.environ.get("FRONTEND_URL", CORS_ALLOWED_ORIGINS[0] if CORS_ALLOWED_ORIGINS else "http://localhost:4200")
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() in {"1", "true", "yes"}
+EMAIL_TIMEOUT = 10
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-responder@hrevolution.app")
+EMAIL_SENDER_NAME = os.environ.get("EMAIL_SENDER_NAME", "HRevolution")
+# Versión vigente de la política de tratamiento de datos (Frontend: /privacidad).
+PRIVACY_POLICY_VERSION = "2026-12"
+# Los enlaces para restablecer la contraseña vencen en 2 horas.
+PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
+
+
 # Seguridad en producción (DJANGO_DEBUG=false)
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

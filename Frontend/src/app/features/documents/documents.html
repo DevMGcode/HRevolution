@@ -6,7 +6,9 @@
       <p>Políticas, procedimientos y recursos de {{ tenant.current()?.name }} en un solo lugar.</p>
     </div>
     <div class="page-actions">
-      <button type="button" class="btn primary" (click)="openForm()"><hr-icon name="upload" [size]="16" /> Publicar documento</button>
+      @if (access.canPublish()) {
+        <button type="button" class="btn primary" (click)="openForm()"><hr-icon name="upload" [size]="16" /> Publicar documento</button>
+      }
     </div>
   </header>
 
@@ -128,12 +130,14 @@
         }
       }
     </div>
-    <div class="sheet-foot">
-      <button type="button" class="btn ghost danger" (click)="remove(d)"><hr-icon name="trash" [size]="14" /> Eliminar</button>
-      <span class="spacer"></span>
-      @if (d.requiresAck && missing(d).length && tenant.isEnabled('announcements')) {
-        <button type="button" class="btn" (click)="remind(d)"><hr-icon name="megaphone" [size]="14" /> Enviar recordatorio</button>
-      }
-    </div>
+    @if (access.canPublish()) {
+      <div class="sheet-foot">
+        <button type="button" class="btn ghost danger" (click)="remove(d)"><hr-icon name="trash" [size]="14" /> Eliminar</button>
+        <span class="spacer"></span>
+        @if (d.requiresAck && missing(d).length && tenant.isEnabled('announcements')) {
+          <button type="button" class="btn" (click)="remind(d)"><hr-icon name="megaphone" [size]="14" /> Enviar recordatorio</button>
+        }
+      </div>
+    }
   }
 </dialog>

@@ -2,6 +2,7 @@ import { MatSliderModule } from '@angular/material/slider';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
 import { Objective, ObjectiveScope, fullName } from '../../core/data/models';
 import { uid } from '../../core/storage';
 import { TenantService } from '../../core/tenant/tenant.service';
@@ -26,6 +27,7 @@ const SCOPES: { id: ObjectiveScope; label: string; icon: string }[] = [
 export class Performance {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
+  protected readonly access = inject(Access);
   private readonly toast = inject(ToastService);
 
   protected readonly scopes = SCOPES;
@@ -64,6 +66,7 @@ export class Performance {
   }
 
   protected setProgress(o: Objective, krId: string, value: number): void {
+    if (!this.access.canManageGoalsOf(o.ownerId)) return;
     this.store.objectives.update(o.id, {
       keyResults: o.keyResults.map((k) => (k.id === krId ? { ...k, progress: value } : k)),
     });

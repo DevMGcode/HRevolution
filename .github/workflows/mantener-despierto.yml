@@ -1,0 +1,21 @@
+# Mantiene despierto el API en el plan gratuito de Render, que se duerme tras
+# 15 minutos sin tráfico y tarda ~50 s en volver. Solo de día (6 a. m. a
+# 11 p. m. de Colombia): así usa unas 530 de las 750 horas gratis al mes.
+# Para desactivarlo, borra este archivo o apágalo en GitHub > Actions.
+name: Mantener despierto el API
+
+on:
+  schedule:
+    # Cada 10 minutos, de 6 a. m. a 11 p. m. hora de Colombia (11:00 a 04:00 UTC).
+    - cron: "*/10 0-4,11-23 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Consultar la salud del API
+        run: curl --silent --show-error --max-time 90 --retry 2 https://hrevolution-api.onrender.com/api/health/

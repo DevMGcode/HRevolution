@@ -15,10 +15,13 @@ export type PersonDraft = Omit<Employee, 'id'>;
     <dialog #dialog class="sheet" (close)="closed.emit()">
       <form [formGroup]="form" (ngSubmit)="submit()">
         <div class="sheet-head">
-          <h2>{{ person() ? 'Editar perfil' : 'Nueva persona' }}</h2>
+          <h2>{{ personalOnly() ? 'Editar mis datos' : person() ? 'Editar perfil' : 'Nueva persona' }}</h2>
           <button type="button" class="btn ghost icon" (click)="dialog.close()" aria-label="Cerrar"><hr-icon name="x" /></button>
         </div>
         <div class="sheet-body">
+          @if (personalOnly()) {
+            <p class="locked-note" role="note"><hr-icon name="lock" [size]="14" /> Puedes cambiar tu celular, habilidades, historial y redes. Nombre, correo, cargo, área, líder y estado los actualiza un administrador.</p>
+          }
           <div class="form-grid">
             <label class="field"><span>Nombres *</span><input class="input" formControlName="firstName" autocomplete="given-name" /></label>
             <label class="field"><span>Primer apellido *</span><input class="input" formControlName="lastName" autocomplete="family-name" /></label>
@@ -104,6 +107,18 @@ export type PersonDraft = Omit<Employee, 'id'>;
       color: var(--text-muted);
       margin-bottom: 8px;
     }
+    .locked-note {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin: 0 0 4px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      background: var(--brand-soft);
+    }
     .error {
       color: var(--danger);
       font-size: 13px;
@@ -118,7 +133,10 @@ export class PersonForm {
   private readonly store = inject(HrStore);
 
   readonly person = input<Employee | null>(null);
+  /** La persona edita su propio perfil: solo los datos personales (igual que en el API). */
+  readonly personalOnly = input(false);
   readonly saved = output<PersonDraft>();
+  readonly savedPersonal = output<Partial<PersonDraft>>();
   readonly closed = output<void>();
 
   protected readonly terms = this.tenant.terms;
@@ -170,6 +188,12 @@ export class PersonForm {
         startDate: p?.startDate ?? new Date().toISOString().slice(0, 10),
         skills: p?.skills.join(', ') ?? '',
       });
+      const locked = ['firstName', 'lastName', 'secondLastName', 'group', 'email', 'role', 'department', 'managerId', 'status', 'location', 'startDate'] as const;
+      for (const name of locked) {
+        const control = this.form.controls[name];
+        if (this.personalOnly()) control.disable({ emitEvent: false });
+        else control.enable({ emitEvent: false });
+      }
     });
   }
 
@@ -186,6 +210,15 @@ export class PersonForm {
     const social = Object.fromEntries(
       Object.entries({ facebook, instagram, twitter }).filter(([, url]) => url.trim()),
     );
+    const skills = v.skills
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (this.personalOnly()) {
+      this.savedPersonal.emit({ phone: v.phone, workHistory: v.workHistory, social, skills });
+      this.dialog().nativeElement.close();
+      return;
+    }
     this.saved.emit({
       ...v,
       social,
@@ -194,10 +227,7 @@ export class PersonForm {
       lastName: v.lastName.trim(),
       email: v.email.trim().toLowerCase(),
       managerId: v.managerId || null,
-      skills: v.skills
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      skills,
       birthday: this.person()?.birthday,
       bio: this.person()?.bio,
     });

@@ -1,4 +1,6 @@
 import { AuthService } from '../core/auth/auth.service';
+import { Access, AccessRole, ROLE_LABEL } from '../core/auth/access';
+import { ToastService } from '../shared/ui/toast.service';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -13,10 +15,11 @@ import { Avatar } from '../shared/ui/avatar';
 import { Icon } from '../shared/ui/icon';
 import { BrandMark } from '../shared/ui/brand-mark';
 import { CommandPalette } from './command-palette';
+import { NotificationBell } from './notification-bell';
 
 @Component({
   selector: 'hr-shell',
-  imports: [MatMenuModule, RouterOutlet, RouterLink, RouterLinkActive, MatTooltipModule, MatRippleModule, Icon, Avatar, BrandMark, CommandPalette],
+  imports: [MatMenuModule, RouterOutlet, RouterLink, RouterLinkActive, MatTooltipModule, MatRippleModule, Icon, Avatar, BrandMark, CommandPalette, NotificationBell],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
@@ -31,6 +34,9 @@ export class Shell {
   protected readonly store = inject(HrStore);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
+  protected readonly access = inject(Access);
+  private readonly toast = inject(ToastService);
+  protected readonly roleLabel = ROLE_LABEL;
 
   protected readonly paletteOpen = signal(false);
   protected readonly switcherOpen = signal(false);
@@ -41,20 +47,50 @@ export class Shell {
     const me = this.store.me();
     return me ? fullName(me) : (this.auth.user()?.name ?? 'Administrador');
   });
-  /** En un espacio demo se muestra la persona de ejemplo, no la cuenta. */
+  /** Rol de quien usa la app en esta organización. */
   protected readonly meDetail = computed(() => {
-    if (this.org().demo) return 'Espacio de prueba';
-    return this.auth.user()?.email ?? 'Administrador';
+    // El "Espacio de prueba" ya se indica junto al nombre de la empresa.
+    return ROLE_LABEL[this.access.role()];
   });
+
+  /** Módulos activos que el rol de la persona incluye. */
+  protected readonly visibleModules = computed(() =>
+    this.tenant.enabledModules().filter((m) => this.access.canSeeModule(m.id)),
+  );
+
+  /** Demo: recorrer la app con cada rol, tomando una persona de ejemplo que lo tenga. */
+  protected readonly demoRoles: AccessRole[] = ['admin', 'lead', 'member'];
+  protected viewAs(role: AccessRole): void {
+    const people = this.store.employees.items();
+    const candidates = people.filter((e) => this.access.roleOf(e) === role);
+    // Se mantiene la relación con quien se ve ahora: su líder, o alguien de su equipo.
+    // Así se puede pedir una ausencia como colaborador y aprobarla luego como su líder.
+    const current = this.access.me();
+    const related =
+      role === 'lead'
+        ? candidates.find((e) => e.id === current?.managerId)
+        : role === 'member'
+          ? (candidates.find((e) => e.managerId === current?.id) ?? candidates.find((e) => e.managerId))
+          : undefined;
+    const person = related ?? candidates[0];
+    if (!person) {
+      this.toast.show(`No hay nadie con rol ${ROLE_LABEL[role]} en este espacio.`, 'info');
+      return;
+    }
+    this.store.setMe(person.id);
+    this.toast.show(`Ahora ves la app como ${fullName(person)} (${ROLE_LABEL[role]})`, 'info');
+    void this.router.navigateByUrl('/app');
+  }
   protected readonly isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
   /** Tres módulos principales para la barra inferior en celulares. */
   protected readonly quickModules = computed(() =>
-    this.tenant.enabledModules().filter((m) => m.available).slice(0, 3),
+    this.visibleModules().filter((m) => m.available).slice(0, 3),
   );
 
+  /** Solicitudes que esta persona puede decidir (su equipo, o todas si administra). */
   protected readonly pendingLeaves = computed(
-    () => this.store.leaves.items().filter((l) => l.status === 'pending').length,
+    () => this.store.leaves.items().filter((l) => this.access.canDecide(l)).length,
   );
 
   protected readonly themeIcon = computed(() =>

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { HrStore } from '../core/data/hr-store';
+import { Access } from '../core/auth/access';
 import { fullName } from '../core/data/models';
 import { TenantService } from '../core/tenant/tenant.service';
 import { Avatar } from '../shared/ui/avatar';
@@ -88,6 +89,7 @@ export class CommandPalette {
   private readonly router = inject(Router);
   private readonly tenant = inject(TenantService);
   private readonly store = inject(HrStore);
+  private readonly access = inject(Access);
 
   readonly open = model(false);
   protected readonly query = signal('');
@@ -101,7 +103,7 @@ export class CommandPalette {
     const terms = this.tenant.terms();
     const nav: Command[] = [
       { id: 'home', label: 'Inicio', hint: 'Ir', icon: 'home', group: 'Navegar', run: go('/app') },
-      ...this.tenant.enabledModules().map((m) => ({
+      ...this.tenant.enabledModules().filter((m) => this.access.canSeeModule(m.id)).map((m) => ({
         id: m.id,
         label: m.id === 'people' ? terms.employees : m.id === 'recognition' ? terms.kudos : m.name,
         hint: 'Ir',
@@ -113,7 +115,9 @@ export class CommandPalette {
     ];
     const actions: Command[] = [
       { id: 'theme', label: 'Cambiar tema claro / oscuro', hint: 'Acción', icon: 'moon', group: 'Acciones', run: () => this.tenant.cycleTheme() },
-      { id: 'brand', label: 'Personalizar marca y colores', hint: 'Acción', icon: 'palette', group: 'Acciones', run: go('/app/configuracion') },
+      ...(this.access.isAdmin()
+        ? [{ id: 'brand', label: 'Personalizar marca y colores', hint: 'Acción', icon: 'palette', group: 'Acciones', run: go('/app/configuracion') }]
+        : []),
       { id: 'new-org', label: 'Crear otro espacio de trabajo', hint: 'Acción', icon: 'building', group: 'Acciones', run: go('/crear') },
     ];
     if (this.tenant.isEnabled('timeoff')) {

@@ -11,5 +11,10 @@ urlpatterns = [
     path("health/", views.salud, name="salud"),
     path("auth/register/", views.registro, name="registro"),
     path("auth/login/", views.login, name="login"),
+    path("auth/password-reset/", views.solicitar_restablecimiento, name="solicitar-restablecimiento"),
+    path("auth/account/", views.mi_cuenta, name="mi-cuenta"),
+    path("auth/password-reset/confirm/", views.restablecer_contrasena, name="restablecer-contrasena"),
+    path("invitations/<str:token>/", views.invitacion, name="invitacion"),
+    path("invitations/<str:token>/accept/", views.aceptar_invitacion, name="aceptar-invitacion"),
     *router.urls,
 ]

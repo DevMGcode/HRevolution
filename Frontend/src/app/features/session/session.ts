@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppConfigService } from '../../core/config/app-config';
 import { TenantService } from '../../core/tenant/tenant.service';
@@ -25,11 +25,21 @@ import { prefersReducedMotion } from '../../shared/motion/motion';
 export class Session {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  /** El enlace de recuperar contraseña solo aparece si el servidor puede enviar correos. */
+  protected readonly canEmail = this.auth.canEmail;
   private readonly tenant = inject(TenantService);
   private readonly router = inject(Router);
+  /** Al llegar desde una invitación se vuelve a ella después de entrar. */
+  private readonly returnTo = (() => {
+    const url = inject(ActivatedRoute).snapshot.queryParamMap.get('volver') ?? '';
+    return url.startsWith('/invitacion/') ? url : null;
+  })();
   protected readonly config = inject(AppConfigService);
 
   protected readonly mode = signal<'login' | 'register'>('login');
+  /** Vista "¿Olvidaste tu contraseña?" y si ya se envió el enlace. */
+  protected readonly forgot = signal(false);
+  protected readonly resetSent = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -39,6 +49,7 @@ export class Session {
     name: [''],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
+    acceptPrivacy: [false],
   });
 
   /** Frases que rotan en el panel artístico. */
@@ -73,6 +84,12 @@ export class Session {
   });
 
   constructor() {
+    void this.auth.checkEmail();
+    const invited = inject(ActivatedRoute).snapshot.queryParamMap.get('correo');
+    if (invited && this.returnTo) {
+      this.form.controls.email.setValue(invited);
+      this.setMode('register');
+    }
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       if (prefersReducedMotion()) return;
@@ -87,6 +104,10 @@ export class Session {
     const name = this.form.controls.name;
     name.setValidators(mode === 'register' ? [Validators.required, Validators.minLength(2)] : []);
     name.updateValueAndValidity();
+    // Ley 1581: para crear la cuenta hay que autorizar el tratamiento de datos.
+    const accept = this.form.controls.acceptPrivacy;
+    accept.setValidators(mode === 'register' ? [Validators.requiredTrue] : []);
+    accept.updateValueAndValidity();
   }
 
   protected async submit(): Promise<void> {
@@ -101,7 +122,32 @@ export class Session {
       if (this.mode() === 'register') await this.registerOrRecover(name.trim(), email.trim(), password);
       else await this.auth.login(email.trim(), password);
       // Con la cuenta se entra a un espacio real; la demo queda aparte.
-      this.router.navigateByUrl(this.tenant.openAccountSpace(email) ? '/app' : '/crear');
+      if (this.returnTo) this.router.navigateByUrl(this.returnTo);
+      else this.router.navigateByUrl(this.tenant.openAccountSpace(email) ? '/app' : '/crear');
+    } catch (err) {
+      this.error.set(this.describeError(err));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected showForgot(show: boolean): void {
+    this.forgot.set(show);
+    this.resetSent.set(false);
+    this.error.set(null);
+  }
+
+  protected async sendReset(): Promise<void> {
+    const email = this.form.controls.email;
+    if (email.invalid) {
+      email.markAsTouched();
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      await this.auth.requestPasswordReset(email.value.trim());
+      this.resetSent.set(true);
     } catch (err) {
       this.error.set(this.describeError(err));
     } finally {

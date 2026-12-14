@@ -76,6 +76,8 @@ export function buildDemoData(tenant: TenantConfig) {
       e.managerId = lead?.id ?? null;
     }
   });
+  // La persona de ejemplo que usa la app (la última) administra el espacio.
+  employees[employees.length - 1].admin = true;
 
   const jobs: Job[] = [
     { title: `${pick(ROLES, 1)} de ${pick(depts, 0)}`, mode: 'Híbrido' as const, status: 'open' as const },

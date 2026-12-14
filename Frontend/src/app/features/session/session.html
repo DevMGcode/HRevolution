@@ -64,6 +64,38 @@
         <button type="button" role="tab" [attr.aria-selected]="mode() === 'register'" [class.on]="mode() === 'register'" (click)="setMode('register')">Crear cuenta</button>
       </div>
 
+      @if (forgot()) {
+        <h1 class="title"><span class="l1">Recupera tu</span> <span class="ink">acceso</span></h1>
+        @if (resetSent()) {
+          <p class="sent" role="status">
+            <hr-icon name="mail" [size]="18" />
+            <span>Si <b>{{ form.controls.email.value }}</b> tiene una cuenta, te enviamos un enlace para crear una contraseña nueva. Vence en 2 horas. Revisa también la carpeta de spam.</span>
+          </p>
+        } @else {
+          <p class="muted">Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.</p>
+          <label class="field">
+            <span class="lbl">Correo electrónico</span>
+            <span class="control">
+              <hr-icon name="mail" [size]="18" />
+              <input type="email" [formControl]="form.controls.email" placeholder="tu@empresa.com" autocomplete="email" />
+            </span>
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <small class="err">Escribe un correo válido.</small>
+            }
+          </label>
+          @if (error()) {
+            <p class="alert" role="alert"><hr-icon name="alert" [size]="16" /> {{ error() }}</p>
+          }
+          <button type="button" class="submit" [disabled]="loading()" (click)="sendReset()">
+            @if (loading()) {
+              <span class="spinner" aria-hidden="true"></span> Un momento…
+            } @else {
+              Enviar enlace <hr-icon name="arrow-right" [size]="18" />
+            }
+          </button>
+        }
+        <p class="switch"><button type="button" (click)="showForgot(false)">Volver a iniciar sesión</button></p>
+      } @else {
       @if (mode() === 'login') {
         <h1 class="title"><span class="l1">¡Hola de</span> <span class="ink">nuevo!</span></h1>
         <p class="muted">Ingresa para continuar con tu equipo.</p>
@@ -121,6 +153,20 @@
         }
       </label>
 
+      @if (mode() === 'login' && canEmail()) {
+        <button type="button" class="forgot" (click)="showForgot(true)">¿Olvidaste tu contraseña?</button>
+      }
+
+      @if (mode() === 'register') {
+        <label class="consent">
+          <input type="checkbox" formControlName="acceptPrivacy" />
+          <span>Autorizo el tratamiento de mis datos personales según la <a routerLink="/privacidad" target="_blank">política de privacidad</a> (Ley 1581 de 2012).</span>
+        </label>
+        @if (form.controls.acceptPrivacy.touched && form.controls.acceptPrivacy.invalid) {
+          <small class="err">Para crear la cuenta necesitamos tu autorización.</small>
+        }
+      }
+
       @if (error()) {
         <p class="alert" role="alert"><hr-icon name="alert" [size]="16" /> {{ error() }}</p>
       }
@@ -140,6 +186,8 @@
           ¿Ya tienes cuenta? <button type="button" (click)="setMode('login')">Inicia sesión</button>
         }
       </p>
+
+      }
 
       @if (!remote()) {
         <p class="note"><hr-icon name="shield" [size]="14" /><span>Modo local: tus datos se guardan solo en este navegador. Conecta el API de Django en <code>app-config.json</code> para usar cuentas reales.</span></p>

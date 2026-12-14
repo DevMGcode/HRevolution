@@ -6,7 +6,9 @@
       <p>Aprendizaje continuo para que cada persona crezca con {{ tenant.current()?.name }}.</p>
     </div>
     <div class="page-actions">
-      <button type="button" class="btn primary" (click)="openCourseForm()"><hr-icon name="plus" [size]="16" /> Nuevo curso</button>
+      @if (access.canPublish()) {
+        <button type="button" class="btn primary" (click)="openCourseForm()"><hr-icon name="plus" [size]="16" /> Nuevo curso</button>
+      }
     </div>
   </header>
 
@@ -19,7 +21,9 @@
   <nav mat-tab-nav-bar [tabPanel]="learningPanel" mat-stretch-tabs="false" aria-label="Secciones de formación">
     <a mat-tab-link [active]="tab() === 'mine'" (click)="tab.set('mine')">Mi aprendizaje</a>
     <a mat-tab-link [active]="tab() === 'catalog'" (click)="tab.set('catalog')">Catálogo ({{ store.courses.count() }})</a>
-    <a mat-tab-link [active]="tab() === 'compliance'" (click)="tab.set('compliance')">Cumplimiento</a>
+    @if (access.isAdmin() || access.hasTeam()) {
+      <a mat-tab-link [active]="tab() === 'compliance'" (click)="tab.set('compliance')">Cumplimiento</a>
+    }
   </nav>
   <mat-tab-nav-panel #learningPanel>
 
@@ -68,7 +72,9 @@
               @if (c.course.mandatory) {
                 <span class="badge warning">Obligatorio</span>
               }
-              <button type="button" class="btn ghost icon sm del" (click)="removeCourse(c.course)" aria-label="Eliminar curso"><hr-icon name="trash" [size]="14" /></button>
+              @if (access.canPublish()) {
+                <button type="button" class="btn ghost icon sm del" (click)="removeCourse(c.course)" aria-label="Eliminar curso"><hr-icon name="trash" [size]="14" /></button>
+              }
             </header>
             <h3>{{ c.course.title }}</h3>
             <p class="muted">{{ c.course.description }}</p>
@@ -80,11 +86,15 @@
               <div class="progress"><i [style.width.%]="c.rate"></i></div>
               <b>{{ c.rate }}%</b>
             </div>
-            <button type="button" class="btn sm" (click)="openAssign(c.course)"><hr-icon name="user-plus" [size]="14" /> Asignar</button>
+            @if (access.canPublish()) {
+              <button type="button" class="btn sm" (click)="openAssign(c.course)"><hr-icon name="user-plus" [size]="14" /> Asignar</button>
+            }
           </article>
         } @empty {
           <hr-empty icon="graduation" title="El catálogo está vacío" message="Crea el primer curso: una inducción es un gran comienzo.">
-            <button type="button" class="btn primary" (click)="openCourseForm()">Crear curso</button>
+            @if (access.canPublish()) {
+              <button type="button" class="btn primary" (click)="openCourseForm()">Crear curso</button>
+            }
           </hr-empty>
         }
       </div>

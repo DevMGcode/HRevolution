@@ -7,10 +7,13 @@ sus campos (nombre, apellidos, celular, correo, cargo, historial laboral,
 estado y rol) y se amplían para que cada empresa tenga sus propios datos.
 """
 
+import secrets
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 def _org_id() -> str:
@@ -125,6 +128,7 @@ class Colaborador(models.Model):
     habilidades = models.JSONField(default=list, blank=True)
     redes = models.JSONField(default=dict, blank=True)
     biografia = models.TextField(blank=True)
+    ficha = models.JSONField(default=dict, blank=True, help_text="Ficha de la oficina virtual (expresión y accesorios)")
 
     class Meta:
         verbose_name = "colaborador"
@@ -136,3 +140,74 @@ class Colaborador(models.Model):
 
     def __str__(self) -> str:
         return " ".join(filter(None, [self.nombre, self.primer_apellido, self.segundo_apellido]))
+
+
+def _token() -> str:
+    return secrets.token_urlsafe(24)
+
+
+class Invitacion(models.Model):
+    """
+    Enlace para que una persona del directorio cree su cuenta y entre a la
+    organización. El administrador lo comparte; quien lo abre debe usar el
+    mismo correo que tiene en el directorio.
+    """
+
+    VIGENCIA = timedelta(days=14)
+
+    token = models.CharField(primary_key=True, max_length=64, default=_token, editable=False)
+    organizacion = models.ForeignKey(Organizacion, on_delete=models.CASCADE, related_name="invitaciones")
+    colaborador = models.ForeignKey(Colaborador, on_delete=models.CASCADE, related_name="invitaciones")
+    creado = models.DateTimeField(auto_now_add=True)
+    aceptada = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "invitación"
+        verbose_name_plural = "invitaciones"
+
+    @property
+    def vencida(self) -> bool:
+        return self.aceptada is None and timezone.now() > self.creado + self.VIGENCIA
+
+    def __str__(self) -> str:
+        return f"Invitación de {self.colaborador} a {self.organizacion}"
+
+
+class Cambio(models.Model):
+    """
+    Historial de un perfil: quién cambió qué dato laboral y cuándo (cargo,
+    área, líder, estado, acceso...). Sirve a Gestión Humana para auditar.
+    """
+
+    organizacion = models.ForeignKey(Organizacion, on_delete=models.CASCADE, related_name="cambios")
+    colaborador = models.ForeignKey(Colaborador, on_delete=models.CASCADE, related_name="historial")
+    autor = models.ForeignKey(
+        Colaborador, null=True, blank=True, on_delete=models.SET_NULL, related_name="cambios_hechos"
+    )
+    campo = models.CharField(max_length=40)
+    antes = models.TextField(blank=True)
+    despues = models.TextField(blank=True)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "cambio de perfil"
+        verbose_name_plural = "historial de perfiles"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.colaborador}: {self.campo}"
+
+
+class Consentimiento(models.Model):
+    """Aceptación de la política de tratamiento de datos (Ley 1581 de 2012)."""
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="consentimientos")
+    version = models.CharField(max_length=20)
+    aceptado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "consentimiento de datos"
+        verbose_name_plural = "consentimientos de datos"
+
+    def __str__(self) -> str:
+        return f"{self.usuario} · política {self.version}"

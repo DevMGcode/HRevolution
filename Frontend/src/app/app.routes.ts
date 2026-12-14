@@ -19,6 +19,21 @@ export const routes: Routes = [
     loadComponent: () => import('./features/session/session').then((m) => m.Session),
   },
   { path: 'ingresar', redirectTo: 'session' },
+  {
+    path: 'restablecer',
+    title: 'Crea tu contraseña nueva · HRevolution',
+    loadComponent: () => import('./features/session/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    path: 'privacidad',
+    title: 'Política de tratamiento de datos · HRevolution',
+    loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy),
+  },
+  {
+    path: 'invitacion/:token',
+    title: 'Invitación · HRevolution',
+    loadComponent: () => import('./features/invitation/invitation').then((m) => m.Invitation),
+  },
   // Compatibilidad con la ruta original del Módulo 1 · Perfiles.
   { path: 'perfiles', redirectTo: 'app/personas' },
   {

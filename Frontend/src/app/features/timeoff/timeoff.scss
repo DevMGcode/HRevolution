@@ -258,3 +258,19 @@
     color: var(--text);
   }
 }
+
+.scope-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.request.mine {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--border));
+}
+
+.you {
+  font-weight: 500;
+  color: var(--text-muted);
+}

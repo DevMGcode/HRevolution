@@ -3,11 +3,15 @@ import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/cor
 import { CanMatchFn, Route, Router, Routes } from '@angular/router';
 import { ModuleId } from '../core/tenant/tenant.model';
 import { TenantService } from '../core/tenant/tenant.service';
+import { Access } from '../core/auth/access';
+import { HrStore } from '../core/data/hr-store';
 
-/** Si la empresa desactivó el módulo, la ruta deja de existir para ella. */
+/** Si la empresa desactivó el módulo, o el rol no lo incluye, la ruta deja de existir. */
 const moduleGuard: CanMatchFn = (route: Route) => {
   const id = route.data?.['module'] as ModuleId;
-  return inject(TenantService).isEnabled(id) || inject(Router).createUrlTree(['/app']);
+  inject(HrStore).prepare();
+  const allowed = inject(TenantService).isEnabled(id) && inject(Access).canSeeModule(id);
+  return allowed || inject(Router).createUrlTree(['/app']);
 };
 
 const moduleRoute = (path: string, module: ModuleId, loadComponent: Route['loadComponent']): Route => ({

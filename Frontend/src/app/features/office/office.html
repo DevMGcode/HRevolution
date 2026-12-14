@@ -87,8 +87,7 @@
                   @if (p.newcomer) {
                     <span class="new" aria-hidden="true">✨ Nuevo</span>
                   }
-                  <span class="head">{{ p.initials }}@if (p.away) {<i class="shades">🕶️</i>}</span>
-                  <span class="body"></span>
+                  <hr-pawn [color]="p.color" [look]="p.look" [size]="54" />
                   <span class="tag">{{ p.first }}</span>
                 </span>
               </button>
@@ -120,10 +119,10 @@
     }
     @if (carrying(); as c) {
       <div class="ghost" [style.left.px]="c.x" [style.top.px]="c.y" [style.--pc]="c.person.color" aria-hidden="true">
-        <span class="head">{{ c.person.initials }}</span>
+        <hr-pawn class="lifted-pawn" [color]="c.person.color" [look]="c.person.look" [size]="78" />
         <small>{{ dropTarget() && dropTarget() !== c.room ? 'Mudar a ' + dropTarget() : 'Suelta en otra sala' }}</small>
       </div>
     }
-    <p class="hint">Arrastra para recorrerla · rueda o pellizco para acercar · toca a alguien para ver su perfil · arrastra (o mantén presionada) a una persona para mudarla de sala</p>
+    <p class="hint">Arrastra para recorrerla · rueda o pellizco para acercar · toca a alguien para ver su perfil@if (access.isAdmin()) { · arrastra (o mantén presionada) a una persona para mudarla de sala}</p>
   </div>
 </div>

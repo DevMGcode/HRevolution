@@ -101,7 +101,7 @@
       <span class="nav-label">La oficina</span>
     </a>
     <p class="nav-section nav-label">Módulos</p>
-    @for (m of tenant.enabledModules(); track m.id) {
+    @for (m of visibleModules(); track m.id) {
       <a
         class="nav-item"
         [routerLink]="m.available ? m.route : '/app/modulos/' + m.id"
@@ -156,6 +156,7 @@
       <button type="button" class="btn ghost icon" (click)="tenant.cycleTheme()" [attr.aria-label]="themeLabel()">
         <hr-icon weight="duotone" [name]="themeIcon()" />
       </button>
+      <hr-notification-bell />
       <button type="button" class="me" [matMenuTriggerFor]="account" aria-label="Menú de la cuenta">
         <hr-avatar [name]="meName()" [src]="store.me()?.photoUrl" [size]="34" />
         <span class="me-text">
@@ -169,6 +170,15 @@
           <a mat-menu-item [routerLink]="['/app/personas', me.id]"><hr-icon name="users" [size]="18" /> Mi perfil</a>
         }
         <a mat-menu-item routerLink="/app/configuracion"><hr-icon name="settings" [size]="18" /> Configuración</a>
+        @if (org().demo) {
+          <p class="menu-label">Ver la demo como</p>
+          @for (r of demoRoles; track r) {
+            <button type="button" mat-menu-item (click)="viewAs(r)" [class.menu-on]="access.role() === r">
+              <hr-icon [name]="r === 'admin' ? 'shield' : r === 'lead' ? 'users' : 'user'" [size]="18" /> {{ roleLabel[r] }}
+              @if (access.role() === r) {<hr-icon name="check" [size]="14" class="menu-check" />}
+            </button>
+          }
+        }
         @if (auth.isLoggedIn()) {
           <button type="button" mat-menu-item (click)="logout()"><hr-icon name="logout" [size]="18" /> Cerrar sesión</button>
         } @else {

@@ -4,9 +4,12 @@ import { DateRange, MatDatepickerModule } from '@angular/material/datepicker';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HrStore } from '../../core/data/hr-store';
+import { Access } from '../../core/auth/access';
+import { localIsoDate } from '../../core/dates';
+import { isHoliday } from '../../core/holidays';
 import { LeaveRequest, LeaveStatus, fullName } from '../../core/data/models';
 import { TenantService } from '../../core/tenant/tenant.service';
-import { ShortDatePipe } from '../../shared/pipes/relative-time.pipe';
+import { RelativeTimePipe, ShortDatePipe } from '../../shared/pipes/relative-time.pipe';
 import { Avatar } from '../../shared/ui/avatar';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { Icon } from '../../shared/ui/icon';
@@ -20,7 +23,8 @@ export function businessDays(from: string, to: string): number {
   let days = 0;
   for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const wd = d.getDay();
-    if (wd !== 0 && wd !== 6) days++;
+    // Ni fines de semana ni festivos de Colombia descuentan días del saldo.
+    if (wd !== 0 && wd !== 6 && !isHoliday(localIsoDate(d))) days++;
   }
   return days;
 }
@@ -33,7 +37,7 @@ const STATUS: Record<LeaveStatus, { label: string; tone: string }> = {
 
 @Component({
   selector: 'hr-timeoff',
-  imports: [Swipe, MatTabsModule, RouterLink, Icon, Avatar, EmptyState, ShortDatePipe, MatDatepickerModule],
+  imports: [Swipe, MatTabsModule, RouterLink, Icon, Avatar, EmptyState, ShortDatePipe, RelativeTimePipe, MatDatepickerModule],
   templateUrl: './timeoff.html',
   styleUrl: './timeoff.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +46,7 @@ export class TimeOff {
   protected readonly tenant = inject(TenantService);
   protected readonly store = inject(HrStore);
   private readonly toast = inject(ToastService);
+  protected readonly access = inject(Access);
   private readonly router = inject(Router);
 
   readonly nueva = input<string>();
@@ -49,8 +54,8 @@ export class TimeOff {
   protected readonly status = STATUS;
   protected readonly fullName = fullName;
   protected readonly filter = signal<LeaveStatus | 'all'>('pending');
-  protected readonly from = signal(new Date().toISOString().slice(0, 10));
-  protected readonly to = signal(new Date().toISOString().slice(0, 10));
+  protected readonly from = signal(localIsoDate(new Date()));
+  protected readonly to = signal(localIsoDate(new Date()));
   protected readonly days = computed(() => businessDays(this.from(), this.to()));
 
   // Selector de rango (Angular Material): primer clic = inicio, segundo = fin.
@@ -62,7 +67,7 @@ export class TimeOff {
 
   protected pick(d: Date | null): void {
     if (!d) return;
-    const iso = toIso(d);
+    const iso = localIsoDate(d);
     if (this.pickingEnd() && iso >= this.from()) {
       this.to.set(iso);
       this.pickingEnd.set(false);
@@ -91,16 +96,38 @@ export class TimeOff {
       });
   });
 
+  /**
+   * Solicitudes que ve cada rol: el administrador todas; el líder las suyas y
+   * las de su equipo; el colaborador solo las suyas. (El calendario de abajo
+   * sí muestra a todo el equipo, pero sin motivos.)
+   */
+  private readonly visible = computed(() =>
+    this.store.leaves
+      .items()
+      .filter((l) => this.access.isAdmin() || this.access.isMe(l.employeeId) || this.access.isMyReport(l.employeeId)),
+  );
+
+  protected readonly scopeNote = computed(() => {
+    if (this.access.isAdmin()) return 'Como administrador ves y decides todas las solicitudes.';
+    if (this.access.hasTeam()) return 'Ves tus solicitudes y las de tu equipo; tú decides las de tu equipo.';
+    return 'Ves tus solicitudes. Las revisa tu líder o un administrador.';
+  });
+
+  /** Quién revisará las solicitudes propias. */
+  protected readonly approverName = computed(() => {
+    const manager = this.store.employees.byId(this.access.me()?.managerId);
+    return manager ? manager.firstName : 'un administrador';
+  });
+
   protected readonly list = computed(() => {
     const f = this.filter();
-    return this.store.leaves
-      .items()
+    return this.visible()
       .filter((l) => f === 'all' || l.status === f)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   });
 
   protected readonly counts = computed(() => {
-    const items = this.store.leaves.items();
+    const items = this.visible();
     return {
       pending: items.filter((l) => l.status === 'pending').length,
       approved: items.filter((l) => l.status === 'approved').length,
@@ -115,12 +142,13 @@ export class TimeOff {
     return Array.from({ length: 14 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() + i);
-      const iso = d.toISOString().slice(0, 10);
+      const iso = localIsoDate(d);
       return {
         iso,
         day: d.getDate(),
         weekday: new Intl.DateTimeFormat('es-CO', { weekday: 'short' }).format(d).replace('.', ''),
-        weekend: d.getDay() === 0 || d.getDay() === 6,
+        weekend: d.getDay() === 0 || d.getDay() === 6 || isHoliday(iso),
+        holiday: isHoliday(iso),
         people: approved.filter((l) => l.from <= iso && l.to >= iso),
       };
     });
@@ -143,7 +171,8 @@ export class TimeOff {
 
   protected submit(form: HTMLFormElement): void {
     const data = new FormData(form);
-    const employeeId = String(data.get('employeeId') ?? '');
+    // El selector está bloqueado para quien no administra: la solicitud es propia.
+    const employeeId = this.access.isAdmin() ? String(data.get('employeeId') ?? '') : (this.access.me()?.id ?? '');
     if (!employeeId || this.days() === 0) {
       this.toast.show('Revisa las fechas: deben incluir al menos un día hábil.', 'danger');
       return;
@@ -164,11 +193,26 @@ export class TimeOff {
     this.router.navigate([], { queryParams: {} });
   }
 
+  /** "Aprobada por Valentina · hace 2 h" (o solo el estado si es un dato antiguo). */
+  protected decision(l: LeaveRequest): string {
+    const label = STATUS[l.status].label;
+    if (!l.decidedBy) return label;
+    const who = this.access.isMe(l.decidedBy) ? 'ti' : (this.store.employees.byId(l.decidedBy)?.firstName ?? 'un administrador');
+    return `${label} por ${who}`;
+  }
+
+  protected withdraw(l: LeaveRequest): void {
+    this.store.leaves.remove(l.id);
+    this.toast.show('Retiraste la solicitud', 'info');
+  }
+
   protected decide(l: LeaveRequest, status: LeaveStatus): void {
-    this.store.leaves.update(l.id, { status });
+    if (!this.access.canDecide(l)) return;
+    // En la demo se registra aquí; con servidor, este lo vuelve a fijar con la cuenta real.
+    this.store.leaves.update(l.id, { status, decidedBy: this.access.me()?.id ?? null, decidedAt: new Date().toISOString() });
     this.toast.show(`Solicitud ${STATUS[status].label.toLowerCase()}`, status === 'approved' ? 'success' : 'info', {
       label: 'Deshacer',
-      run: () => this.store.leaves.update(l.id, { status: 'pending' }),
+      run: () => this.store.leaves.update(l.id, { status: 'pending', decidedBy: null, decidedAt: null }),
     });
   }
 }
@@ -177,8 +221,4 @@ export class TimeOff {
 function toDate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d);
-}
-
-function toIso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

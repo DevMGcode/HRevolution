@@ -3,11 +3,14 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
 import { Spotlight } from '../../shared/ui/spotlight';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { HrStore } from '../../core/data/hr-store';
 import { uid } from '../../core/storage';
 import { MODULE_CATALOG } from '../../core/tenant/modules.catalog';
 import { Branding, LeavePolicy, Terminology, ThemeMode } from '../../core/tenant/tenant.model';
+import { Access, ROLE_LABEL } from '../../core/auth/access';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { BrandMark } from '../../shared/ui/brand-mark';
 import { Icon } from '../../shared/ui/icon';
@@ -26,13 +29,17 @@ const TERM_FIELDS: { key: keyof Terminology; label: string; hint: string }[] = [
 
 @Component({
   selector: 'hr-settings',
-  imports: [MatSlideToggleModule, MatSliderModule, MatRippleModule, Spotlight, Icon, BrandMark],
+  imports: [MatSlideToggleModule, MatSliderModule, MatRippleModule, Spotlight, Icon, BrandMark, RouterLink],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings {
   protected readonly tenant = inject(TenantService);
+  protected readonly access = inject(Access);
+  protected readonly auth = inject(AuthService);
+  protected readonly busy = signal(false);
+  protected readonly roleLabel = ROLE_LABEL;
   private readonly store = inject(HrStore);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -170,5 +177,42 @@ export class Settings {
     this.tenant.remove(this.org().id);
     this.toast.show(`Espacio “${name}” eliminado`, 'info');
     this.router.navigateByUrl(this.tenant.hasWorkspace() ? '/app' : '/');
+  }
+
+  /** Derecho de acceso: descarga un JSON con los datos personales de la cuenta. */
+  protected async downloadMyData(): Promise<void> {
+    this.busy.set(true);
+    try {
+      const data = await this.auth.exportMyData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `mis-datos-hrevolution-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      this.toast.show('No pudimos descargar tus datos. Intenta de nuevo.', 'danger');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Revocar la autorización: borra la cuenta tras confirmar con la contraseña. */
+  protected async deleteAccount(): Promise<void> {
+    const password = prompt(
+      'Borrar tu cuenta es definitivo: pierdes el acceso a todas tus empresas.\n\nEscribe tu contraseña para confirmar:',
+    );
+    if (!password) return;
+    this.busy.set(true);
+    try {
+      await this.auth.deleteAccount(password);
+      this.toast.show('Tu cuenta fue borrada.', 'info');
+      void this.router.navigateByUrl('/');
+    } catch (err) {
+      const detail = err instanceof HttpErrorResponse ? (err.error?.detail as string | undefined) : undefined;
+      this.toast.show(detail ?? 'No pudimos borrar la cuenta. Intenta de nuevo.', 'danger');
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

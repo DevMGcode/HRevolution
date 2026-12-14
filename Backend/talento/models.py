@@ -79,6 +79,11 @@ class SolicitudAusencia(ModeloOrganizacion):
     motivo = models.TextField(blank=True)
     estado = models.CharField(max_length=8, choices=Estado.choices, default=Estado.PENDIENTE)
     creado = models.DateTimeField()
+    # Quién aprobó o rechazó y cuándo: lo registra el servidor, no se envía.
+    decidido_por = models.ForeignKey(
+        Colaborador, on_delete=models.SET_NULL, null=True, blank=True, related_name="ausencias_decididas"
+    )
+    decidido = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "solicitud de ausencia"
